@@ -1,0 +1,20 @@
+{
+  "kind": "build_request",
+  "title": "Safe Optimization Engine workflow requirements (already implemented)",
+  "projectName": "Sonicium Speed Engine",
+  "priority": "normal",
+  "requirements": [],
+  "constraints": [
+    "Do not create new requirements for the Safe Optimization Engine workflow, logging, rollback banner, or real-time progress bar because these capabilities are already covered by existing implemented features in this project.",
+    "Keep all user-facing text in English.",
+    "Backend must remain a single Motoko actor (all Motoko logic in backend/main.mo).",
+    "Do not modify any frontend files under the immutable paths listed in SYSTEM_CONTEXT (compose existing UI components instead)."
+  ],
+  "nonGoals": [
+    "Implementing real WordPress-side changes (editing .htaccess, exporting DB, converting images, extracting CSS, delaying JS) from within this Internet Computer app; this project currently tracks and visualizes the workflow rather than executing it on a WordPress server."
+  ],
+  "imageRequirements": {
+    "required": [],
+    "edits": []
+  }
+}

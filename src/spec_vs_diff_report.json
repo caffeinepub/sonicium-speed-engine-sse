@@ -1,0 +1,35 @@
+{
+  "kind": "spec_vs_diff_report",
+  "version": "1.0",
+  "generatedAt": "2026-02-17T11:05:56.475Z",
+  "summary": "BuildRequest contains no new requirements. The diff shows backend model/state expansions and authorization wiring changes, plus a project_state.json version/summary update—these appear to introduce or modify functionality that was not requested in this BuildRequest.",
+  "missing_requirements": [],
+  "hallucinated_features": [
+    {
+      "description": "Added/expanded backend data models and persistent state for Safe Optimization runs, workflow steps, logs, results, backups, WordPress credentials, optimization logs, and related maps.",
+      "reason": "BuildRequest specifies no new requirements; these backend additions are new scope relative to the request.",
+      "evidence": [
+        "backend/main.mo"
+      ]
+    },
+    {
+      "description": "Integrated/initialized authorization system state and included MixinAuthorization in the main actor.",
+      "reason": "BuildRequest specifies no new requirements; authorization system wiring changes are not requested in this BuildRequest.",
+      "evidence": [
+        "backend/main.mo"
+      ]
+    },
+    {
+      "description": "Updated project_state.json schema/project state version and summary/existing_features listing (metadata/state tracking changes).",
+      "reason": "BuildRequest specifies no new requirements; metadata/state version changes are not requested.",
+      "evidence": [
+        "project_state.json"
+      ]
+    }
+  ],
+  "confidence": 0.66,
+  "changed_files": [
+    "backend/main.mo",
+    "project_state.json"
+  ]
+}

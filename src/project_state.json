@@ -1,0 +1,269 @@
+{
+  "schemaVersion": "1.0.0",
+  "projectStateVersion": 9,
+  "summary": "Sonicium Speed Engine (SSE) is a multi-tenant internal SaaS dashboard for safe WordPress speed optimization without plugin installation, featuring authentication, project management, WordPress connection, optimization tracking, reporting, backups, and account settings with enterprise UI and secure credential storage.",
+  "architectural_notes": [
+    "Multi-tenant internal dashboard SaaS; explicitly exclude public/marketing pages.",
+    "Security requirement: encrypt stored WordPress credentials; enforce role-based access (Admin, User).",
+    "Define initial relational database schema: Users, Projects (FK to tenant/user), WP_Credentials (FK to project; encrypt application_password), Optimization_Logs (FK to project), Backups (FK to project). Enforce referential integrity via foreign keys and appropriate on-delete behavior.",
+    "Security requirement: store only encrypted sensitive fields (e.g., WP application_password) and avoid plaintext password storage (use hashed passwords if applicable).",
+    "Safety constraints for optimization engine: never modify WP core files; never overwrite theme CSS files; do not resize images (avoid blur) and keep original dimensions; skip optimizing logos and hero sliders; always create backup before changes; auto-rollback if layout/DOM validation detects breakage/shift.",
+    "Optimization engine includes analysis phase: fetch homepage HTML; detect oversized images, render-blocking CSS, and heavy JS.",
+    "Safe JS optimization rules: delay non-essential JS; explicitly exclude jQuery, Elementor core scripts, and WooCommerce checkout scripts.",
+    "Caching step requirements: add cache headers via .htaccess and enable gzip/brotli if available.",
+    "UX/observability requirements: real-time progress bar and logging of every step/action.",
+    "Backup step semantics: create backup includes exporting the WordPress database and saving media metadata before any optimization changes."
+  ],
+  "known_issues": [
+    "Auth provider mismatch in prior discussion (Internet Identity mentioned) vs current requirement (Email + Google OAuth)."
+  ],
+  "isFixRequest": false,
+  "existing_features": [
+    {
+      "id": "feature-create-the-internal-only-application-shell-for-sonicium-speed-engine-sse-with-authenticated-dashboard-navigation-and-no-public-marketing-pages",
+      "title": "Create the internal-only application shell for “Sonicium Speed Engine (SSE)” with authenticated dashboard navigation and no public/marketing pages.",
+      "reqIds": [
+        "REQ-1"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-implement-multi-tenant-identity-and-access-model-with-roles-admin-user-and-enforce-role-based-access-control-across-backend-methods-and-frontend-navigation",
+      "title": "Implement multi-tenant identity and access model with roles (Admin, User) and enforce role-based access control across backend methods and frontend navigation.",
+      "reqIds": [
+        "REQ-2"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-deliver-an-authentication-approach-compatible-with-the-internet-computer-platform-use-internet-identity-for-sign-in-and-clearly-label-email-password-and-google-oauth-as-not-available-in-this-template-ensure-the-app-remains-usable-with-internet-identity-for-all-protected-modules",
+      "title": "Deliver an authentication approach compatible with the Internet Computer platform: use Internet Identity for sign-in, and clearly label Email/Password and Google OAuth as not available in this template; ensure the app remains usable with Internet Identity for all protected modules.",
+      "reqIds": [
+        "REQ-3"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-implement-a-create-new-project-flow-scoped-to-a-tenant-to-manage-wordpress-optimization-projects-including-project-listing-creation-selection-and-basic-metadata-management",
+      "title": "Implement a “Create New Project” flow scoped to a tenant to manage WordPress optimization projects, including project listing, creation, selection, and basic metadata management.",
+      "reqIds": [
+        "REQ-4"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-build-the-connect-wordpress-module-for-a-selected-project-including-secure-collection-of-wordpress-connection-details-and-storage-of-those-credentials-encrypted-at-rest-in-the-backend",
+      "title": "Build the “Connect WordPress” module for a selected project, including secure collection of WordPress connection details and storage of those credentials encrypted at rest in the backend.",
+      "reqIds": [
+        "REQ-5"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-add-the-optimization-progress-module-to-track-and-visualize-optimization-steps-and-status-per-project-e-g-queued-running-succeeded-failed-including-a-timeline-or-step-list-ui",
+      "title": "Add the “Optimization Progress” module to track and visualize optimization steps and status per project (e.g., queued/running/succeeded/failed), including a timeline or step list UI.",
+      "reqIds": [
+        "REQ-6"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-implement-the-before-after-report-module-that-presents-performance-comparison-results-per-project-and-optimization-run-including-a-report-view-and-an-export-download-option-format-to-be-a-simple-json-or-csv-if-needed",
+      "title": "Implement the “Before / After Report” module that presents performance comparison results per project and optimization run, including a report view and an export/download option (format to be a simple JSON or CSV if needed).",
+      "reqIds": [
+        "REQ-7"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-create-the-backup-restore-module-for-project-level-backup-snapshots-and-restore-requests-including-listing-backups-creating-a-backup-and-initiating-a-restore-can-be-implemented-as-tracked-requests-initially",
+      "title": "Create the “Backup & Restore” module for project-level backup snapshots and restore requests, including listing backups, creating a backup, and initiating a restore (can be implemented as tracked requests initially).",
+      "reqIds": [
+        "REQ-8"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-build-account-settings-including-user-profile-basics-and-tenant-user-management-for-admins-invite-add-user-identity-set-role-deactivate-remove-while-regular-users-can-view-their-own-account-info",
+      "title": "Build “Account Settings” including user profile basics and tenant user management for Admins (invite/add user identity, set role, deactivate/remove), while regular Users can view their own account info.",
+      "reqIds": [
+        "REQ-9"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-apply-a-clean-minimal-modern-enterprise-saas-ui-system-with-blue-dark-accent-color-scheme-consistent-typography-spacing-and-component-styling-across-all-modules",
+      "title": "Apply a clean, minimal, modern enterprise SaaS UI system with blue + dark accent color scheme, consistent typography, spacing, and component styling across all modules.",
+      "reqIds": [
+        "REQ-10"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-implement-a-project-scoped-safe-optimization-engine-workflow-that-represents-the-user-s-7-step-optimization-process-backup-analyze-safe-css-safe-images-safe-js-browser-caching-validation-and-can-be-started-from-the-optimization-progress-page-for-a-selected-project",
+      "title": "Implement a project-scoped “Safe Optimization Engine” workflow that represents the user’s 7-step optimization process (Backup → Analyze → Safe CSS → Safe Images → Safe JS → Browser Caching → Validation) and can be started from the Optimization Progress page for a selected project.",
+      "reqIds": [
+        "REQ-15"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-add-backend-support-for-per-run-per-step-detailed-logging-log-every-step-including-timestamped-entries-that-the-frontend-can-display-in-chronological-order-alongside-the-step-timeline",
+      "title": "Add backend support for per-run, per-step detailed logging (“Log every step.”) including timestamped entries that the frontend can display in chronological order alongside the step timeline.",
+      "reqIds": [
+        "REQ-17"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-update-the-optimization-progress-ui-to-show-a-real-time-progress-bar-for-the-active-optimization-run-derived-from-step-completion-status-and-refresh-it-without-websockets-e-g-via-polling-using-react-query-refetch",
+      "title": "Update the Optimization Progress UI to show a real-time progress bar for the active optimization run, derived from step completion status, and refresh it without WebSockets (e.g., via polling using React Query refetch).",
+      "reqIds": [
+        "REQ-18"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-implement-workflow-step-semantics-to-match-the-user-s-required-content-including-exclusions-and-parameters-and-ensure-these-rules-are-represented-in-the-run-details-and-logs-analyze-fetch-homepage-html-detect-large-images-detect-render-blocking-css-detect-heavy-js-safe-css-extract-critical-css-load-remaining-css-async-never-overwrite-theme-css-safe-image-convert-oversized-images-to-webp-maintain-original-dimensions-quality-80-85-skip-logos-and-hero-sliders-safe-js-delay-non-essential-js-exclude-jquery-elementor-core-scripts-woocommerce-checkout-scripts-browser-caching-htaccess-cache-headers-gzip-brotli-if-available-validation-compare-dom-before-after-if-layout-shift-then-rollback",
+      "title": "Implement workflow step semantics to match the user’s required content, including exclusions and parameters, and ensure these rules are represented in the run details and logs: Analyze (fetch homepage HTML; detect large images; detect render-blocking CSS; detect heavy JS), Safe CSS (extract critical CSS; load remaining CSS async; never overwrite theme CSS), Safe Image (convert oversized images to WebP; maintain original dimensions; quality 80–85; skip logos and hero sliders), Safe JS (delay non-essential JS; exclude jQuery, Elementor core scripts, WooCommerce checkout scripts), Browser caching (.htaccess cache headers; gzip/brotli if available), Validation (compare DOM before/after; if layout shift then rollback).",
+      "reqIds": [
+        "REQ-19"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-add-a-user-facing-rollback-indication-and-action-history-in-the-optimization-progress-ui-so-that-when-validation-fails-and-rollback-is-triggered-the-page-clearly-shows-in-english-that-rollback-occurred-and-which-backup-was-used",
+      "title": "Add a user-facing rollback indication and action history in the Optimization Progress UI so that when validation fails and rollback is triggered, the page clearly shows (in English) that rollback occurred and which backup was used.",
+      "reqIds": [
+        "REQ-21"
+      ],
+      "version": 1
+    }
+  ],
+  "new_feature_requests": [
+    {
+      "id": "AR-1",
+      "summary": "Implement multi-tenant user authentication (email/password + Google OAuth) with roles (Admin, User)",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-2",
+      "summary": "Build main dashboard (internal-only; no marketing pages) with clean modern SaaS UI (blue + dark accents)",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-3",
+      "summary": "Create New Project flow for tenants to manage WordPress optimization projects",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-4",
+      "summary": "Connect WordPress module with encrypted credential storage (no plugin installation)",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-5",
+      "summary": "Optimization Progress module to track/visualize speed optimization steps and status",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-6",
+      "summary": "Before/After report module for performance comparison and results export/viewing",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-7",
+      "summary": "Backup & Restore module for WordPress site state management",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-8",
+      "summary": "Account Settings module for profile, security, and tenant/user management",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-9",
+      "summary": "Create and enforce core relational database schema for SSE (Users, Projects, WP_Credentials, Optimization_Logs, Backups) with referential integrity and encryption for sensitive fields",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-10",
+      "summary": "Implement backend persistent data models corresponding to the requested schema tables (Users, Projects, WP_Credentials, Optimization_Logs, Backups) using Motoko types and in-canister storage, while keeping the existing Internet Identity (Principal) as the primary user identifier.",
+      "reqIds": [
+        "REQ-11"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-11",
+      "summary": "Enforce relational integrity (foreign-key-like checks) in backend methods for Projects.user_id, WP_Credentials.project_id, Optimization_Logs.project_id, and Backups.project_id, including safe behavior when parent records are missing or inaccessible due to tenant RBAC.",
+      "reqIds": [
+        "REQ-12"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-12",
+      "summary": "Encrypt sensitive fields at rest in backend storage for all applicable credentials/secrets, including WP_Credentials.application_password, and ensure decrypted plaintext is never exposed via query methods unless explicitly needed by existing flows.",
+      "reqIds": [
+        "REQ-13"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-13",
+      "summary": "Add upgrade-safe state handling for the new schema data so existing deployed canister state remains usable after upgrade, including creating or updating backend/migration.mo if required by the project’s conditional migration policy.",
+      "reqIds": [
+        "REQ-14"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-14",
+      "summary": "Define and implement a Safe Optimization Engine workflow for WordPress (backup → analyze → safe CSS/image/JS optimization → caching → validation) with strict safety rules and exclusions",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-15",
+      "summary": "Add automatic rollback triggered by validation failures (e.g., DOM/layout shift detected) and require backup creation before any optimization changes",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-16",
+      "summary": "Provide real-time optimization progress UI (progress bar) and detailed step-by-step logging for every optimization action",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-18",
+      "summary": "Enforce the user’s strict safety rules in backend workflow state/guards: (1) require a backup to be created before any step that represents “changes”, (2) record that core files are never targeted, (3) record that theme CSS files are never overwritten, (4) record that image resizing is not performed, and (5) enable automatic rollback when validation indicates layout shift/breakage.",
+      "reqIds": [
+        "REQ-16"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-22",
+      "summary": "Improve backend project step tracking so steps are updated in-place with an appended timeline instead of always concatenating a new step record for each update, enabling accurate real-time status and history for a fixed set of 7 steps per run.",
+      "reqIds": [
+        "REQ-20"
+      ],
+      "status": "pending"
+    }
+  ],
+  "gameProjectType": "none",
+  "projectName": "Sonicium Speed Engine (SSE)",
+  "clarification_mode": "instant",
+  "clarification_rounds": 0
+}
