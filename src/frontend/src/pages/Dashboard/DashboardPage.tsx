@@ -1,10 +1,49 @@
-import { useListProjects } from '../../hooks/useQueries';
+import { useListProjects, useListWPCredentialsByProject } from '../../hooks/useQueries';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { FolderKanban, Zap, TrendingUp, Database } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 import { Badge } from '../../components/ui/badge';
-import type { OptimizationStepState } from '../../backend';
+import type { OptimizationStepState, Project } from '../../backend';
+
+function ProjectListItem({ project }: { project: Project }) {
+  const navigate = useNavigate();
+  const { data: wpCredentials = [] } = useListWPCredentialsByProject(project.id);
+
+  // Check if connected via new WP_Credentials
+  const hasNewCredentials = wpCredentials.length > 0;
+  const isConnected = hasNewCredentials;
+
+  return (
+    <div
+      className="flex items-center justify-between p-4 rounded-lg border border-border hover:bg-accent/50 transition-colors cursor-pointer"
+      onClick={() => navigate({ to: `/projects/${project.id}` })}
+    >
+      <div className="flex items-center gap-3">
+        <div className="rounded-lg bg-primary/10 p-2">
+          <Database className="h-5 w-5 text-primary" />
+        </div>
+        <div>
+          <h4 className="font-medium text-foreground">{project.name}</h4>
+          <p className="text-sm text-muted-foreground">
+            {isConnected ? 'Connected' : 'Not connected'}
+          </p>
+        </div>
+      </div>
+      <Badge
+        variant={
+          project.state === ('succeeded' as OptimizationStepState)
+            ? 'default'
+            : project.state === ('running' as OptimizationStepState)
+              ? 'secondary'
+              : 'outline'
+        }
+      >
+        {project.state}
+      </Badge>
+    </div>
+  );
+}
 
 export default function DashboardPage() {
   const { data: projects = [], isLoading } = useListProjects();
@@ -86,34 +125,7 @@ export default function DashboardPage() {
           ) : (
             <div className="space-y-3">
               {projects.slice(0, 5).map((project) => (
-                <div
-                  key={project.id}
-                  className="flex items-center justify-between p-4 rounded-lg border border-border hover:bg-accent/50 transition-colors cursor-pointer"
-                  onClick={() => navigate({ to: `/projects/${project.id}` })}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="rounded-lg bg-primary/10 p-2">
-                      <Database className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <h4 className="font-medium text-foreground">{project.name}</h4>
-                      <p className="text-sm text-muted-foreground">
-                        {project.credentialsSnapshot ? 'Connected' : 'Not connected'}
-                      </p>
-                    </div>
-                  </div>
-                  <Badge
-                    variant={
-                      project.state === ('succeeded' as OptimizationStepState)
-                        ? 'default'
-                        : project.state === ('running' as OptimizationStepState)
-                          ? 'secondary'
-                          : 'outline'
-                    }
-                  >
-                    {project.state}
-                  </Badge>
-                </div>
+                <ProjectListItem key={project.id} project={project} />
               ))}
             </div>
           )}

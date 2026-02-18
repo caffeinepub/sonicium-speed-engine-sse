@@ -8,8 +8,11 @@ export interface None {
 }
 export type Option<T> = Some<T> | None;
 export interface Metrics {
-    score: bigint;
-    loadTime: bigint;
+    totalPageSize: bigint;
+    estimatedLcpImprovement: number;
+    numRequests: bigint;
+    pageLoadTime: bigint;
+    estimatedClsImprovement: number;
 }
 export interface ProjectStep {
     name: string;
@@ -80,17 +83,10 @@ export interface LogEntry {
     timestamp: bigint;
 }
 export type ProjectId = string;
-export interface WordpressCredentials {
-    dbPassword: string;
-    ftpUsername: string;
-    dbUsername: string;
-    ftpPassword: string;
-}
 export interface Project {
     id: ProjectId;
     owner: Principal;
     name: string;
-    credentialsSnapshot?: WordpressCredentials;
     tenantId: TenantId;
     state: OptimizationStepState;
     steps: Array<ProjectStep>;
@@ -125,7 +121,7 @@ export interface backendInterface {
     addOptimizationLog(log: OptimizationLog): Promise<void>;
     addTenantUser(user: Principal, profile: UserProfileDto): Promise<void>;
     assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
-    connectWordpress(projectId: ProjectId, creds: WordpressCredentials): Promise<void>;
+    connectWordpress(projectId: ProjectId): Promise<void>;
     createProject(name: string): Promise<ProjectId>;
     createReport(projectId: ProjectId, before: Metrics, after: Metrics): Promise<void>;
     getCallerUserProfile(): Promise<UserProfileDto | null>;
@@ -148,6 +144,7 @@ export interface backendInterface {
     saveCallerUserProfile(profile: UserProfileDto): Promise<void>;
     saveWPCredentials(creds: WP_Credentials): Promise<void>;
     startSafeOptimizationRun(projectId: ProjectId): Promise<string>;
+    triggerRollback(runId: string): Promise<void>;
     updateRunResult(runId: string, result: SafeOptimizationResult): Promise<void>;
     updateStepStatus(projectId: ProjectId, stepName: string, state: OptimizationStepState): Promise<void>;
     updateWorkflowStep(runId: string, stepName: string, state: OptimizationStepState): Promise<void>;

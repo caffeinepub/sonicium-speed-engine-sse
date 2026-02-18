@@ -26,7 +26,13 @@ export interface LogEntry {
   'message' : string,
   'timestamp' : bigint,
 }
-export interface Metrics { 'score' : bigint, 'loadTime' : bigint }
+export interface Metrics {
+  'totalPageSize' : bigint,
+  'estimatedLcpImprovement' : number,
+  'numRequests' : bigint,
+  'pageLoadTime' : bigint,
+  'estimatedClsImprovement' : number,
+}
 export interface OptimizationLog {
   'id' : string,
   'status' : OptimizationStepState,
@@ -45,7 +51,6 @@ export interface Project {
   'id' : ProjectId,
   'owner' : Principal,
   'name' : string,
-  'credentialsSnapshot' : [] | [WordpressCredentials],
   'tenantId' : TenantId,
   'state' : OptimizationStepState,
   'steps' : Array<ProjectStep>,
@@ -104,12 +109,6 @@ export interface WP_Credentials {
   'projectId' : ProjectId,
   'applicationPassword' : string,
 }
-export interface WordpressCredentials {
-  'dbPassword' : string,
-  'ftpUsername' : string,
-  'dbUsername' : string,
-  'ftpPassword' : string,
-}
 export interface WorkflowStep {
   'name' : string,
   'state' : OptimizationStepState,
@@ -122,10 +121,7 @@ export interface _SERVICE {
   'addOptimizationLog' : ActorMethod<[OptimizationLog], undefined>,
   'addTenantUser' : ActorMethod<[Principal, UserProfileDto], undefined>,
   'assignCallerUserRole' : ActorMethod<[Principal, UserRole], undefined>,
-  'connectWordpress' : ActorMethod<
-    [ProjectId, WordpressCredentials],
-    undefined
-  >,
+  'connectWordpress' : ActorMethod<[ProjectId], undefined>,
   'createProject' : ActorMethod<[string], ProjectId>,
   'createReport' : ActorMethod<[ProjectId, Metrics, Metrics], undefined>,
   'getCallerUserProfile' : ActorMethod<[], [] | [UserProfileDto]>,
@@ -154,6 +150,7 @@ export interface _SERVICE {
   'saveCallerUserProfile' : ActorMethod<[UserProfileDto], undefined>,
   'saveWPCredentials' : ActorMethod<[WP_Credentials], undefined>,
   'startSafeOptimizationRun' : ActorMethod<[ProjectId], string>,
+  'triggerRollback' : ActorMethod<[string], undefined>,
   'updateRunResult' : ActorMethod<[string, SafeOptimizationResult], undefined>,
   'updateStepStatus' : ActorMethod<
     [ProjectId, string, OptimizationStepState],

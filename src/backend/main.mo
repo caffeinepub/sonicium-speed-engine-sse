@@ -1,15 +1,17 @@
 import Text "mo:core/Text";
 import Map "mo:core/Map";
-import Set "mo:core/Set";
 import Runtime "mo:core/Runtime";
 import Iter "mo:core/Iter";
 import Time "mo:core/Time";
 import Principal "mo:core/Principal";
+import Array "mo:core/Array";
+import Nat "mo:core/Nat";
+
 
 import MixinAuthorization "authorization/MixinAuthorization";
 import AccessControl "authorization/access-control";
 
-// Apply migration function to ensure backward compatibility
+// Apply migration module with data migration logic using the with clause.
 
 actor {
   // Initialize the authorization system state
@@ -82,10 +84,11 @@ actor {
     tenantId : TenantId;
     owner : Principal;
     state : OptimizationStepState;
-    credentialsSnapshot : ?WordpressCredentials;
+    // Removed legacy credentialsSnapshot field
     steps : [ProjectStep];
   };
 
+  // Legacy type retained for transition/migration purposes, but not used in new connections
   public type WordpressCredentials = {
     dbUsername : Text;
     dbPassword : Text;
@@ -114,8 +117,11 @@ actor {
   };
 
   public type Metrics = {
-    loadTime : Nat;
-    score : Nat;
+    pageLoadTime : Nat;
+    totalPageSize : Nat;
+    numRequests : Nat;
+    estimatedLcpImprovement : Float;
+    estimatedClsImprovement : Float;
   };
 
   public type Backup = {
@@ -141,7 +147,7 @@ actor {
     timestamp : Int;
   };
 
-  // State //
+  // Persistent State //
   let projects = Map.empty<ProjectId, Project>();
   let userProfiles = Map.empty<Principal, UserProfileDto>();
   let projectReports = Map.empty<ProjectId, Report>();
@@ -193,7 +199,6 @@ actor {
       tenantId = profile.tenantId;
       owner = caller;
       state = #queued;
-      credentialsSnapshot = null;
       steps = [];
     });
 
@@ -236,27 +241,16 @@ actor {
     ).toArray();
   };
 
-  public shared ({ caller }) func connectWordpress(projectId : ProjectId, creds : WordpressCredentials) : async () {
+  // New Connect Flow using WP_Credentials //
+  public shared ({ caller }) func connectWordpress(projectId : ProjectId) : async () {
     if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
       Runtime.trap("Unauthorized: Only users can connect WordPress");
     };
 
+    // Verify project exists and caller has access
     guardProjectAccess(caller, projectId);
 
-    let project = switch (projects.get(projectId)) {
-      case (null) { Runtime.trap("Project not found") };
-      case (?p) { p };
-    };
-
-    projects.add(projectId, {
-      id = project.id;
-      name = project.name;
-      tenantId = project.tenantId;
-      owner = project.owner;
-      state = #running;
-      credentialsSnapshot = ?creds;
-      steps = project.steps;
-    });
+    // Connection now depends on presence of WP_Credentials, nothing to do here
   };
 
   // WP Credentials Management //
@@ -267,6 +261,16 @@ actor {
 
     // Verify project exists and caller has access
     guardProjectAccess(caller, creds.projectId);
+
+    // Check if credentials with this ID already exist for a different project
+    switch (wpCredentials.get(creds.id)) {
+      case (?existing) {
+        if (existing.projectId != creds.projectId) {
+          Runtime.trap("Credentials ID already exists for a different project");
+        };
+      };
+      case (null) {};
+    };
 
     wpCredentials.add(creds.id, creds);
   };
@@ -361,41 +365,13 @@ actor {
 
     let runId = "run-" # projectId # "-" # Time.now().toText();
     let initialSteps : [WorkflowStep] = [
-      {
-        name = "Backup";
-        state = #queued;
-        timeline = [("Queued", #queued)];
-      },
-      {
-        name = "Analyze";
-        state = #queued;
-        timeline = [("Queued", #queued)];
-      },
-      {
-        name = "Safe CSS";
-        state = #queued;
-        timeline = [("Queued", #queued)];
-      },
-      {
-        name = "Safe Images";
-        state = #queued;
-        timeline = [("Queued", #queued)];
-      },
-      {
-        name = "Safe JS";
-        state = #queued;
-        timeline = [("Queued", #queued)];
-      },
-      {
-        name = "Browser Caching";
-        state = #queued;
-        timeline = [("Queued", #queued)];
-      },
-      {
-        name = "Validation";
-        state = #queued;
-        timeline = [("Queued", #queued)];
-      },
+      initializeStep("Connecting..."),
+      initializeStep("Backup Created..."),
+      initializeStep("Analyzing CSS..."),
+      initializeStep("Optimizing Images..."),
+      initializeStep("Delaying JS..."),
+      initializeStep("Enabling Cache..."),
+      initializeStep("Final Validation..."),
     ];
 
     let initialState : SafeOptimizationRun = {
@@ -434,6 +410,14 @@ actor {
     runId;
   };
 
+  func initializeStep(stepName : Text) : WorkflowStep {
+    {
+      name = stepName;
+      state = #queued;
+      timeline = [("Queued", #queued)];
+    };
+  };
+
   public shared ({ caller }) func updateWorkflowStep(runId : Text, stepName : Text, state : OptimizationStepState) : async () {
     if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
       Runtime.trap("Unauthorized: Only users can update workflow steps");
@@ -449,12 +433,12 @@ actor {
 
     // Update state
     let updatedSteps = run.steps.map(
-      func(step) {
+      func(step : WorkflowStep) : WorkflowStep {
         if (step.name == stepName) {
           {
             name = step.name;
             state;
-            timeline = step.timeline.concat([(Time.now().toText(), state : OptimizationStepState)]);
+            timeline = step.timeline.concat([(Time.now().toText(), state)]);
           };
         } else {
           step;
@@ -467,7 +451,7 @@ actor {
       projectId = run.projectId;
       owner = run.owner;
       steps = updatedSteps;
-      logEntries = run.logEntries.concat([]);
+      logEntries = run.logEntries;
       result = run.result;
       finalState = state;
       timestamp = run.timestamp;
@@ -513,6 +497,51 @@ actor {
       logEntries = run.logEntries.concat([entry]);
       result = run.result;
       finalState = run.finalState;
+      timestamp = run.timestamp;
+    };
+
+    safeOptimizationRuns.add(runId, updatedRun);
+  };
+
+  // New method to handle rollback
+  public shared ({ caller }) func triggerRollback(runId : Text) : async () {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can trigger rollback");
+    };
+
+    let run = switch (safeOptimizationRuns.get(runId)) {
+      case (null) { Runtime.trap("Optimization run not found") };
+      case (?r) { r };
+    };
+
+    // Verify caller has access to the project
+    guardProjectAccess(caller, run.projectId);
+
+    // Check if rollback is already set
+    if (run.result.rolledBack) {
+      Runtime.trap("Run has already been rolled back");
+    };
+
+    // Create updated result with rolledBack set to true
+    let updatedResult : SafeOptimizationResult = {
+      run.result with rolledBack = true
+    };
+
+    let rollbackLogEntry : LogEntry = {
+      step = "Rollback";
+      status = "Triggered";
+      message = "Rollback triggered by user. System restoring from backup.";
+      timestamp = Time.now();
+    };
+
+    let updatedRun : SafeOptimizationRun = {
+      id = run.id;
+      projectId = run.projectId;
+      owner = run.owner;
+      steps = run.steps;
+      logEntries = run.logEntries.concat([rollbackLogEntry]);
+      result = updatedResult;
+      finalState = #failed; // Adjust if you have a specific rollback state
       timestamp = run.timestamp;
     };
 
@@ -575,7 +604,6 @@ actor {
         tenantId = project.tenantId;
         owner = project.owner;
         state;
-        credentialsSnapshot = project.credentialsSnapshot;
         steps = updatedSteps;
       },
     );
@@ -764,4 +792,3 @@ actor {
     };
   };
 };
-

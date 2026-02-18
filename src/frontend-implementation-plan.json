@@ -1,6 +1,69 @@
 {
   "kind": "implementation_plan",
   "version": "1.0",
-  "title": "Sonicium Speed Engine — No new frontend work (Safe Optimization Engine workflow already implemented)",
-  "requirements": []
+  "title": "Sonicium Speed Engine: Resilient Internet Identity sign-in + runtime II_URL shim",
+  "requirements": [
+    {
+      "id": "REQ-1",
+      "summary": "Improve the Auth page to surface Internet Identity login failures (loginStatus=loginError) with clear English guidance and an explicit retry action, while preventing duplicate attempts during logging-in.",
+      "acceptanceCriteria": [
+        "If Internet Identity login fails (loginStatus becomes \"loginError\"), the Auth page shows an error message in English and provides a clear action to try signing in again.",
+        "The existing user-facing copy remains in English and still states: \"Sign in with Internet Identity\", \"This application uses Internet Identity for secure authentication.\", and \"Email/Password and Google OAuth are not available in this version.\"",
+        "The sign-in button is disabled and shows a loading state while loginStatus is \"logging-in\" (no duplicate login attempts)."
+      ],
+      "file_operations": [
+        {
+          "path": "frontend/src/pages/Auth/AuthPage.tsx",
+          "operation": "modify",
+          "description": "Render the current Internet Identity error state when loginStatus is \"loginError\" (using loginError when available) and add a clear retry UI action that re-invokes login; keep all existing English copy intact; ensure both the primary sign-in button and any retry control are disabled during \"logging-in\" to prevent duplicate attempts. Verify the component's usage instructions before implementing."
+        }
+      ]
+    },
+    {
+      "id": "REQ-2",
+      "summary": "Add a production-safe runtime shim that ensures process.env.II_URL is populated from a Vite-provided value before authentication code runs, and fail fast with a user-friendly ConfigurationError when II_URL is not configured.",
+      "acceptanceCriteria": [
+        "On app startup, if `process.env.II_URL` is missing but a Vite env value (e.g., `import.meta.env.VITE_II_URL`) is present, the app sets `process.env.II_URL` to that value before any login attempt.",
+        "If neither `process.env.II_URL` nor the chosen Vite env value is present, the app throws a ConfigurationError that is caught by the existing AppErrorBoundary and renders a clear ProductionErrorScreen explaining that Internet Identity is not configured.",
+        "This change does not modify any files in the immutable paths list (in particular, do not edit `frontend/src/hooks/useInternetIdentity.ts(x)` or `frontend/src/main.tsx`)."
+      ],
+      "file_operations": [
+        {
+          "path": "frontend/index.html",
+          "operation": "modify",
+          "description": "Add an early (pre-bundle) runtime shim script that initializes window.process.env and populates process.env.II_URL from a Vite-provided HTML-injected environment value (e.g., VITE_II_URL) before /src/main.tsx loads, so the existing Internet Identity hook reads the correct value at module initialization time."
+        },
+        {
+          "path": "frontend/src/lib/iiUrlRuntime.ts",
+          "operation": "create",
+          "description": "Create a small runtime validator that runs on app startup to (1) assert process.env.II_URL is present and non-empty after the HTML shim, and (2) throw a ConfigurationError with the dedicated missing-II-URL code when misconfigured; keep the logic frontend-only and ensure it runs before any user-initiated login attempt."
+        },
+        {
+          "path": "frontend/src/App.tsx",
+          "operation": "modify",
+          "description": "Import and execute the Internet Identity URL runtime validation module during initial module evaluation (before rendering) so misconfiguration fails fast and is caught by AppErrorBoundary; do not alter Internet Identity-only authentication behavior. Verify the component's usage instructions before implementing."
+        }
+      ]
+    },
+    {
+      "id": "REQ-3",
+      "summary": "Extend the configuration error code system and ProductionErrorScreen to provide a dedicated, actionable message for missing Internet Identity URL configuration.",
+      "acceptanceCriteria": [
+        "`ConfigurationError` supports a new code for missing Internet Identity URL configuration (e.g., `MISSING_II_URL`).",
+        "ProductionErrorScreen renders a specific title/description and recommended remediation steps when this new error code is encountered (in English)."
+      ],
+      "file_operations": [
+        {
+          "path": "frontend/src/lib/errors.ts",
+          "operation": "modify",
+          "description": "Extend ConfigurationError's supported code union to include a dedicated missing Internet Identity URL code (e.g., \"MISSING_II_URL\") for consistent classification and rendering."
+        },
+        {
+          "path": "frontend/src/components/system/ProductionErrorScreen.tsx",
+          "operation": "modify",
+          "description": "Add a switch case for the new missing Internet Identity URL error code to render a specific English title/description and actionable remediation guidance (e.g., set VITE_II_URL / deployment env); keep existing behaviors unchanged for other codes. Verify the component's usage instructions before implementing."
+        }
+      ]
+    }
+  ]
 }

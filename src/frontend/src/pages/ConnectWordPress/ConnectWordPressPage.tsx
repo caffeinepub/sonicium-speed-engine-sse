@@ -1,21 +1,25 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from '@tanstack/react-router';
-import { useGetProject, useConnectWordPress } from '../../hooks/useQueries';
+import { useGetProject, useListWPCredentialsByProject } from '../../hooks/useQueries';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
-import { Label } from '../../components/ui/label';
-import { ArrowLeft, Loader2, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Link2 } from 'lucide-react';
 import UpdateCredentialsDialog from './UpdateCredentialsDialog';
 
 export default function ConnectWordPressPage() {
   const { projectId } = useParams({ strict: false }) as { projectId: string };
-  const { data: project, isLoading } = useGetProject(projectId);
-  const connectWordPress = useConnectWordPress();
+  const { data: project, isLoading: projectLoading } = useGetProject(projectId);
+  const { data: wpCredentials = [], isLoading: credsLoading } = useListWPCredentialsByProject(projectId);
   const navigate = useNavigate();
   const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
 
-  const isConnected = !!project?.credentialsSnapshot;
+  // Check if connected via new WP_Credentials
+  const hasNewCredentials = wpCredentials.length > 0;
+  const isConnected = hasNewCredentials;
+  const isLoading = projectLoading || credsLoading;
+
+  // Get the first credential for display (if multiple exist, show the first one)
+  const currentCredential = wpCredentials[0];
 
   if (isLoading) {
     return (
@@ -63,40 +67,61 @@ export default function ConnectWordPressPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-3 p-4 bg-muted/50 rounded-lg">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Database Username</span>
-                <span className="font-mono">••••••••</span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Database Password</span>
-                <span className="font-mono">••••••••</span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">FTP Username</span>
-                <span className="font-mono">••••••••</span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">FTP Password</span>
-                <span className="font-mono">••••••••</span>
-              </div>
+              {hasNewCredentials && currentCredential ? (
+                <>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-muted-foreground">Site URL</span>
+                    <span className="font-medium">{currentCredential.url}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-muted-foreground">Username</span>
+                    <span className="font-medium">{currentCredential.username}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-muted-foreground">Application Password</span>
+                    <span className="font-mono">••••••••••••••••</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-muted-foreground">Connection Type</span>
+                    <span className="font-medium">Not Connected</span>
+                  </div>
+                </>
+              )}
             </div>
             <Button onClick={() => setUpdateDialogOpen(true)} variant="outline" className="w-full">
-              Update Credentials
+              Update Connection
             </Button>
           </CardContent>
         </Card>
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle>WordPress Connection</CardTitle>
-            <CardDescription>
-              Enter your WordPress credentials to enable optimization. All credentials are encrypted and stored
-              securely.
-            </CardDescription>
+            <div className="flex items-center gap-3">
+              <div className="rounded-lg bg-primary/10 p-2">
+                <Link2 className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <CardTitle>Connect Your WordPress Site</CardTitle>
+                <CardDescription>
+                  Connect using your WordPress username and Application Password for secure, automatic synchronization
+                </CardDescription>
+              </div>
+            </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
+            <div className="space-y-2 text-sm text-muted-foreground">
+              <p>
+                <strong>Why Application Password?</strong> It's a secure way to connect without sharing your main WordPress password.
+              </p>
+              <p>
+                You can generate one in your WordPress admin under <strong>Users → Profile → Application Passwords</strong>.
+              </p>
+            </div>
             <Button onClick={() => setUpdateDialogOpen(true)} className="w-full">
-              Connect WordPress
+              Connect WordPress Site
             </Button>
           </CardContent>
         </Card>

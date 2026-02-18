@@ -1,35 +1,46 @@
 {
   "kind": "spec_vs_diff_report",
   "version": "1.0",
-  "generatedAt": "2026-02-17T11:05:56.475Z",
-  "summary": "BuildRequest contains no new requirements. The diff shows backend model/state expansions and authorization wiring changes, plus a project_state.json version/summary update—these appear to introduce or modify functionality that was not requested in this BuildRequest.",
-  "missing_requirements": [],
-  "hallucinated_features": [
+  "generatedAt": "2026-02-18T14:19:24.658Z",
+  "summary": "REQ-1 and REQ-3 appear implemented (AuthPage shows login error + retry guidance and disables button while logging in; ConfigurationError/ProductionErrorScreen now support a MISSING_II_URL code). REQ-2 is only partially met: a runtime shim is added in index.html, but the diff does not clearly implement the required import.meta.env -> process.env.II_URL population, and the fail-fast ConfigurationError is thrown at module load time in App.tsx which may not be caught by the existing AppErrorBoundary as required.",
+  "missing_requirements": [
     {
-      "description": "Added/expanded backend data models and persistent state for Safe Optimization runs, workflow steps, logs, results, backups, WordPress credentials, optimization logs, and related maps.",
-      "reason": "BuildRequest specifies no new requirements; these backend additions are new scope relative to the request.",
+      "id": "REQ-2",
+      "requirement": "On app startup, if process.env.II_URL is missing but a Vite env value (e.g., import.meta.env.VITE_II_URL) is present, set process.env.II_URL to that value before any login attempt.",
+      "reason": "The added shim populates II_URL from a literal HTML placeholder (%VITE_II_URL%) rather than from import.meta.env at runtime; no TS/JS code shown reads import.meta.env.VITE_II_URL and assigns it to process.env.II_URL.",
       "evidence": [
-        "backend/main.mo"
+        "frontend/index.html",
+        "frontend/src/lib/iiUrlRuntime.ts"
       ]
     },
     {
-      "description": "Integrated/initialized authorization system state and included MixinAuthorization in the main actor.",
-      "reason": "BuildRequest specifies no new requirements; authorization system wiring changes are not requested in this BuildRequest.",
+      "id": "REQ-2",
+      "requirement": "If neither process.env.II_URL nor the chosen Vite env value is present, throw a ConfigurationError that is caught by the existing AppErrorBoundary and renders ProductionErrorScreen.",
+      "reason": "validateInternetIdentityUrl() is invoked at App.tsx module load time (top-level) before AppErrorBoundary is rendered; errors thrown during module initialization typically bypass React error boundaries. The diff does not show an alternate mechanism ensuring AppErrorBoundary catches this ConfigurationError.",
       "evidence": [
-        "backend/main.mo"
-      ]
-    },
-    {
-      "description": "Updated project_state.json schema/project state version and summary/existing_features listing (metadata/state tracking changes).",
-      "reason": "BuildRequest specifies no new requirements; metadata/state version changes are not requested.",
-      "evidence": [
-        "project_state.json"
+        "frontend/src/App.tsx",
+        "frontend/src/lib/iiUrlRuntime.ts"
       ]
     }
   ],
-  "confidence": 0.66,
+  "hallucinated_features": [
+    {
+      "description": "Internet Identity URL format validation (attempting new URL(iiUrl)) and throwing MISSING_II_URL for invalid URL format.",
+      "reason": "REQ-2/REQ-3 require presence of II_URL and a dedicated missing-II-URL code/message, but do not request URL syntax validation or using the 'missing' code for an invalid-format URL.",
+      "evidence": [
+        "frontend/src/lib/iiUrlRuntime.ts"
+      ]
+    }
+  ],
+  "confidence": 0.74,
   "changed_files": [
-    "backend/main.mo",
+    "frontend-file-summaries.txt",
+    "frontend/index.html",
+    "frontend/src/App.tsx",
+    "frontend/src/components/system/ProductionErrorScreen.tsx",
+    "frontend/src/lib/errors.ts",
+    "frontend/src/lib/iiUrlRuntime.ts",
+    "frontend/src/pages/Auth/AuthPage.tsx",
     "project_state.json"
   ]
 }

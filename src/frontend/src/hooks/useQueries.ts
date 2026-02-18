@@ -4,7 +4,6 @@ import type {
   UserProfileDto,
   Project,
   ProjectId,
-  WordpressCredentials,
   ProjectStep,
   Report,
   Metrics,
@@ -52,6 +51,19 @@ export function useSaveCallerUserProfile() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['currentUserProfile'] });
     },
+  });
+}
+
+export function useGetUserProfile(user: Principal | undefined) {
+  const { actor, isFetching: actorFetching } = useActor();
+
+  return useQuery<UserProfileDto | null>({
+    queryKey: ['userProfile', user?.toString()],
+    queryFn: async () => {
+      if (!actor || !user) return null;
+      return actor.getUserProfile(user);
+    },
+    enabled: !!actor && !actorFetching && !!user,
   });
 }
 
@@ -124,15 +136,15 @@ export function useCreateProject() {
   });
 }
 
-// WordPress Connection
+// WordPress Connection (legacy - kept for backward compatibility)
 export function useConnectWordPress() {
   const { actor } = useActor();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ projectId, creds }: { projectId: ProjectId; creds: WordpressCredentials }) => {
+    mutationFn: async ({ projectId }: { projectId: ProjectId }) => {
       if (!actor) throw new Error('Actor not available');
-      return actor.connectWordpress(projectId, creds);
+      return actor.connectWordpress(projectId);
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['project', variables.projectId] });
@@ -154,6 +166,8 @@ export function useSaveWPCredentials() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['wpCredentials', variables.projectId] });
       queryClient.invalidateQueries({ queryKey: ['wpCredential', variables.id] });
+      queryClient.invalidateQueries({ queryKey: ['project', variables.projectId] });
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
     },
   });
 }
@@ -324,6 +338,21 @@ export function useUpdateRunResult() {
   });
 }
 
+export function useTriggerRollback() {
+  const { actor } = useActor();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (runId: string) => {
+      if (!actor) throw new Error('Actor not available');
+      return actor.triggerRollback(runId);
+    },
+    onSuccess: (_, runId) => {
+      queryClient.invalidateQueries({ queryKey: ['safeOptimizationRun', runId] });
+    },
+  });
+}
+
 // Optimization Progress Tracking
 export function useGetProjectSteps(projectId: ProjectId | undefined) {
   const { actor, isFetching: actorFetching } = useActor();
@@ -441,7 +470,7 @@ export function useRestoreBackup() {
   });
 }
 
-// Tenant User Management (Admin only)
+// Tenant User Management (Admin Only)
 export function useListTenantUsers() {
   const { actor, isFetching: actorFetching } = useActor();
 
@@ -449,27 +478,9 @@ export function useListTenantUsers() {
     queryKey: ['tenantUsers'],
     queryFn: async () => {
       if (!actor) return [];
-      try {
-        return await actor.listTenantUsers();
-      } catch (error) {
-        // Not admin or error
-        return [];
-      }
+      return actor.listTenantUsers();
     },
     enabled: !!actor && !actorFetching,
-  });
-}
-
-export function useGetUserProfile(user: Principal | undefined) {
-  const { actor, isFetching: actorFetching } = useActor();
-
-  return useQuery<UserProfileDto | null>({
-    queryKey: ['userProfile', user?.toString()],
-    queryFn: async () => {
-      if (!actor || !user) return null;
-      return actor.getUserProfile(user);
-    },
-    enabled: !!actor && !actorFetching && !!user,
   });
 }
 
@@ -496,21 +507,6 @@ export function useRemoveTenantUser() {
     mutationFn: async (user: Principal) => {
       if (!actor) throw new Error('Actor not available');
       return actor.removeTenantUser(user);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['tenantUsers'] });
-    },
-  });
-}
-
-export function useAssignCallerUserRole() {
-  const { actor } = useActor();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async ({ user, role }: { user: Principal; role: any }) => {
-      if (!actor) throw new Error('Actor not available');
-      return actor.assignCallerUserRole(user, role);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tenantUsers'] });

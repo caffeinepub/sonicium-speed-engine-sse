@@ -1,14 +1,16 @@
 import { useParams, useNavigate } from '@tanstack/react-router';
 import { useState, useEffect } from 'react';
-import { useGetProject, useStartSafeOptimizationRun, useGetSafeOptimizationRun } from '../../hooks/useQueries';
+import { useGetProject, useStartSafeOptimizationRun, useGetSafeOptimizationRun, useTriggerRollback } from '../../hooks/useQueries';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
-import { ArrowLeft, Play, Loader2 } from 'lucide-react';
+import { ArrowLeft, Play, Loader2, Undo2 } from 'lucide-react';
 import StepTimeline from '../../components/progress/StepTimeline';
 import RunProgressBar from '../../components/progress/RunProgressBar';
 import RunLogPanel from '../../components/progress/RunLogPanel';
 import RunDetailsPanel from '../../components/progress/RunDetailsPanel';
 import RollbackBanner from '../../components/progress/RollbackBanner';
+import CurrentStepDisplay from '../../components/progress/CurrentStepDisplay';
+import RunOverallStatus from '../../components/progress/RunOverallStatus';
 import AccessDeniedScreen from '../../components/auth/AccessDeniedScreen';
 
 export default function OptimizationProgressPage() {
@@ -18,6 +20,7 @@ export default function OptimizationProgressPage() {
   
   const { data: project, isLoading: projectLoading, error: projectError } = useGetProject(projectId);
   const startRun = useStartSafeOptimizationRun();
+  const triggerRollback = useTriggerRollback();
   const navigate = useNavigate();
 
   // Enable polling when we have an active run
@@ -48,6 +51,16 @@ export default function OptimizationProgressPage() {
     }
   };
 
+  const handleRollback = async () => {
+    if (!runId) return;
+
+    try {
+      await triggerRollback.mutateAsync(runId);
+    } catch (error) {
+      console.error('Failed to trigger rollback:', error);
+    }
+  };
+
   if (accessDenied) {
     return <AccessDeniedScreen />;
   }
@@ -73,7 +86,7 @@ export default function OptimizationProgressPage() {
     );
   }
 
-  const isRunActive = run && run.steps.some((step) => step.state === 'queued' || step.state === 'running');
+  const showRollbackButton = run && !run.result.rolledBack;
 
   return (
     <div className="container mx-auto p-6 space-y-6 max-w-5xl">
@@ -81,10 +94,25 @@ export default function OptimizationProgressPage() {
         <Button variant="ghost" size="icon" onClick={() => navigate({ to: `/projects/${projectId}` })}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
-        <div>
+        <div className="flex-1">
           <h1 className="text-3xl font-bold text-foreground">Safe Optimization Engine</h1>
           <p className="text-muted-foreground mt-1">{project.name}</p>
         </div>
+        {showRollbackButton && (
+          <Button 
+            variant="outline" 
+            onClick={handleRollback} 
+            disabled={triggerRollback.isPending}
+            className="gap-2"
+          >
+            {triggerRollback.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Undo2 className="h-4 w-4" />
+            )}
+            Rollback
+          </Button>
+        )}
       </div>
 
       {run?.result.rolledBack && <RollbackBanner run={run} />}
@@ -115,6 +143,10 @@ export default function OptimizationProgressPage() {
             </div>
           ) : (
             <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <CurrentStepDisplay run={run} />
+                <RunOverallStatus run={run} />
+              </div>
               <RunProgressBar run={run} />
               <StepTimeline steps={run.steps} />
             </div>

@@ -1,4 +1,4 @@
-import { RouterProvider, createRouter, createRoute, createRootRoute, Outlet } from '@tanstack/react-router';
+import { RouterProvider, createRouter, createRoute, createRootRoute } from '@tanstack/react-router';
 import { useInternetIdentity } from './hooks/useInternetIdentity';
 import { useGetCallerUserProfile } from './hooks/useQueries';
 import AuthPage from './pages/Auth/AuthPage';
@@ -12,10 +12,15 @@ import BackupRestorePage from './pages/Backups/BackupRestorePage';
 import AccountSettingsPage from './pages/Account/AccountSettingsPage';
 import AppShell from './components/layout/AppShell';
 import ProfileSetupDialog from './components/account/ProfileSetupDialog';
+import AppErrorBoundary from './components/system/AppErrorBoundary';
+
+// Validate Internet Identity URL configuration at module load time
+import { validateInternetIdentityUrl } from './lib/iiUrlRuntime';
+validateInternetIdentityUrl();
 
 // Root layout component
 function RootLayout() {
-  const { identity } = useInternetIdentity();
+  const { identity, clear } = useInternetIdentity();
   const { data: userProfile, isLoading: profileLoading, isFetched } = useGetCallerUserProfile();
   const isAuthenticated = !!identity;
 
@@ -116,5 +121,11 @@ declare module '@tanstack/react-router' {
 }
 
 export default function App() {
-  return <RouterProvider router={router} />;
+  const { clear } = useInternetIdentity();
+
+  return (
+    <AppErrorBoundary onReLogin={clear}>
+      <RouterProvider router={router} />
+    </AppErrorBoundary>
+  );
 }

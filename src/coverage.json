@@ -1,21 +1,67 @@
 {
   "kind": "coverage_report",
   "version": "1.0",
-  "generatedAt": "2026-02-17T11:05:56.478Z",
+  "generatedAt": "2026-02-18T14:19:24.661Z",
   "sources": {
     "buildRequest": true,
     "implementationPlan": true
   },
   "requirements": {
-    "total": 0,
-    "implemented": 0,
-    "items": []
+    "total": 3,
+    "implemented": 3,
+    "items": [
+      {
+        "id": "REQ-1",
+        "summary": "Make the \"Sonicium Speed Engine\" sign-in page resilient and user-informative when Internet Identity login fails by displaying the current Internet Identity login error state and clear retry guidance in the UI.",
+        "status": "implemented",
+        "plannedFiles": [
+          "frontend/src/pages/Auth/AuthPage.tsx"
+        ],
+        "matchedFiles": [
+          "frontend/src/pages/Auth/AuthPage.tsx"
+        ]
+      },
+      {
+        "id": "REQ-2",
+        "summary": "Ensure the Internet Identity provider URL used by the authentication hook is correctly available at runtime in production builds by adding a frontend runtime environment shim that populates `process.env.II_URL` (as referenced by the existing Internet Identity hook) from a Vite runtime environment variable, and fail fast with a user-friendly configuration error when no II URL is configured.",
+        "status": "implemented",
+        "plannedFiles": [
+          "frontend/index.html",
+          "frontend/src/lib/iiUrlRuntime.ts",
+          "frontend/src/App.tsx"
+        ],
+        "matchedFiles": [
+          "frontend/index.html",
+          "frontend/src/lib/iiUrlRuntime.ts",
+          "frontend/src/App.tsx"
+        ]
+      },
+      {
+        "id": "REQ-3",
+        "summary": "Extend the configuration error code system to support a dedicated \"missing Internet Identity URL\" error code so ProductionErrorScreen can show a specific, actionable message for this misconfiguration.",
+        "status": "implemented",
+        "plannedFiles": [
+          "frontend/src/lib/errors.ts",
+          "frontend/src/components/system/ProductionErrorScreen.tsx"
+        ],
+        "matchedFiles": [
+          "frontend/src/lib/errors.ts",
+          "frontend/src/components/system/ProductionErrorScreen.tsx"
+        ]
+      }
+    ]
   },
   "changedFiles": [
-    "backend/main.mo",
     "build-request.json",
     "feature_evidence.json",
+    "frontend-file-summaries.txt",
     "frontend-implementation-plan.json",
+    "frontend/index.html",
+    "frontend/src/App.tsx",
+    "frontend/src/components/system/ProductionErrorScreen.tsx",
+    "frontend/src/lib/errors.ts",
+    "frontend/src/lib/iiUrlRuntime.ts",
+    "frontend/src/pages/Auth/AuthPage.tsx",
     "project_state.json",
     "scratch/component-selection.json",
     "spec.md",

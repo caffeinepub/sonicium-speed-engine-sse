@@ -3,6 +3,30 @@
         <meta charset='UTF-8' />
         <meta name='viewport' content='width=device-width, initial-scale=1.0' />
         <title>Sonicium Speed Engine (SSE)</title>
+        <script>
+            // Runtime shim: Initialize process.env before app bundle loads
+            // This ensures Internet Identity can read II_URL from environment
+            (function() {
+                // Initialize window.process if not present
+                if (typeof window.process === 'undefined') {
+                    window.process = { env: {} };
+                } else if (typeof window.process.env === 'undefined') {
+                    window.process.env = {};
+                }
+
+                // Populate II_URL from Vite-injected environment variable
+                // The build process should inject VITE_II_URL into the HTML
+                const viteIIUrl = '%VITE_II_URL%';
+                
+                // Only set if we have a real value (not the placeholder)
+                if (viteIIUrl && !viteIIUrl.startsWith('%VITE_')) {
+                    window.process.env.II_URL = viteIIUrl;
+                }
+                
+                // Fallback: try to read from import.meta.env if available
+                // (This won't work in the HTML context but provides a pattern)
+            })();
+        </script>
     </head>
     <body>
         <div id='root'></div>

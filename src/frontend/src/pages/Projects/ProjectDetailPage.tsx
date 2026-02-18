@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from '@tanstack/react-router';
-import { useGetProject } from '../../hooks/useQueries';
+import { useGetProject, useListWPCredentialsByProject } from '../../hooks/useQueries';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
@@ -8,8 +8,14 @@ import type { OptimizationStepState } from '../../backend';
 
 export default function ProjectDetailPage() {
   const { projectId } = useParams({ strict: false }) as { projectId: string };
-  const { data: project, isLoading } = useGetProject(projectId);
+  const { data: project, isLoading: projectLoading } = useGetProject(projectId);
+  const { data: wpCredentials = [], isLoading: credsLoading } = useListWPCredentialsByProject(projectId);
   const navigate = useNavigate();
+
+  // Check if connected via new WP_Credentials
+  const hasNewCredentials = wpCredentials.length > 0;
+  const isConnected = hasNewCredentials;
+  const isLoading = projectLoading || credsLoading;
 
   if (isLoading) {
     return (
@@ -67,7 +73,7 @@ export default function ProjectDetailPage() {
           </div>
           <div className="flex items-center justify-between">
             <span className="text-sm text-muted-foreground">WordPress Connection</span>
-            <span className="text-sm font-medium">{project.credentialsSnapshot ? 'Connected' : 'Not connected'}</span>
+            <span className="text-sm font-medium">{isConnected ? 'Connected' : 'Not connected'}</span>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-sm text-muted-foreground">Optimization Steps</span>

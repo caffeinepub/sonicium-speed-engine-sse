@@ -1,27 +1,34 @@
 import type { Report } from '../backend';
+import { normalizeReportMetrics } from './reportMetrics';
 
 export function exportReportAsJSON(report: Report) {
+  const metrics = normalizeReportMetrics(report);
+
   const data = {
     projectId: report.projectId,
+    generatedAt: new Date(Number(report.time) / 1000000).toISOString(),
     before: {
-      loadTime: Number(report.before.loadTime),
-      score: Number(report.before.score),
+      pageLoadTime: metrics.before.pageLoadTime,
+      totalPageSize: metrics.before.totalPageSize,
+      numRequests: metrics.before.numRequests,
+      estimatedLcpImprovement: metrics.before.estimatedLcpImprovement,
+      estimatedClsImprovement: metrics.before.estimatedClsImprovement,
     },
     after: {
-      loadTime: Number(report.after.loadTime),
-      score: Number(report.after.score),
+      pageLoadTime: metrics.after.pageLoadTime,
+      totalPageSize: metrics.after.totalPageSize,
+      numRequests: metrics.after.numRequests,
+      estimatedLcpImprovement: metrics.after.estimatedLcpImprovement,
+      estimatedClsImprovement: metrics.after.estimatedClsImprovement,
     },
-    improvements: {
-      loadTimeReduction: ((1 - Number(report.after.loadTime) / Number(report.before.loadTime)) * 100).toFixed(1) + '%',
-      scoreImprovement: Number(report.after.score) - Number(report.before.score),
-    },
+    improvements: metrics.improvements,
   };
 
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `report-${report.projectId}-${Date.now()}.json`;
+  a.download = `performance-report-${report.projectId}-${Date.now()}.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -29,28 +36,48 @@ export function exportReportAsJSON(report: Report) {
 }
 
 export function exportReportAsCSV(report: Report) {
+  const metrics = normalizeReportMetrics(report);
+
   const rows = [
     ['Metric', 'Before', 'After', 'Improvement'],
     [
-      'Load Time (ms)',
-      Number(report.before.loadTime).toString(),
-      Number(report.after.loadTime).toString(),
-      ((1 - Number(report.after.loadTime) / Number(report.before.loadTime)) * 100).toFixed(1) + '%',
+      'Page Load Time',
+      metrics.before.pageLoadTime,
+      metrics.after.pageLoadTime,
+      metrics.improvements.pageLoadTime,
     ],
     [
-      'Performance Score',
-      Number(report.before.score).toString(),
-      Number(report.after.score).toString(),
-      '+' + (Number(report.after.score) - Number(report.before.score)).toString(),
+      'Total Page Size',
+      metrics.before.totalPageSize,
+      metrics.after.totalPageSize,
+      metrics.improvements.totalPageSize,
+    ],
+    [
+      'Number of Requests',
+      metrics.before.numRequests,
+      metrics.after.numRequests,
+      metrics.improvements.numRequests,
+    ],
+    [
+      'Estimated LCP Improvement',
+      '—',
+      metrics.after.estimatedLcpImprovement,
+      metrics.improvements.estimatedLcpImprovement,
+    ],
+    [
+      'Estimated CLS Improvement',
+      '—',
+      metrics.after.estimatedClsImprovement,
+      metrics.improvements.estimatedClsImprovement,
     ],
   ];
 
-  const csv = rows.map((row) => row.join(',')).join('\n');
+  const csv = rows.map((row) => row.map((cell) => `"${cell}"`).join(',')).join('\n');
   const blob = new Blob([csv], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `report-${report.projectId}-${Date.now()}.csv`;
+  a.download = `performance-report-${report.projectId}-${Date.now()}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

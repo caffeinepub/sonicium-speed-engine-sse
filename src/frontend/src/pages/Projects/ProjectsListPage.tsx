@@ -1,12 +1,67 @@
 import { useState } from 'react';
-import { useListProjects } from '../../hooks/useQueries';
+import { useListProjects, useListWPCredentialsByProject } from '../../hooks/useQueries';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Plus, Database } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 import { Badge } from '../../components/ui/badge';
 import CreateProjectDialog from './CreateProjectDialog';
-import type { OptimizationStepState } from '../../backend';
+import type { OptimizationStepState, Project } from '../../backend';
+
+function ProjectCard({ project }: { project: Project }) {
+  const navigate = useNavigate();
+  const { data: wpCredentials = [] } = useListWPCredentialsByProject(project.id);
+
+  // Check if connected via new WP_Credentials
+  const hasNewCredentials = wpCredentials.length > 0;
+  const isConnected = hasNewCredentials;
+
+  return (
+    <Card
+      className="cursor-pointer hover:shadow-md transition-shadow"
+      onClick={() => navigate({ to: `/projects/${project.id}` })}
+    >
+      <CardHeader>
+        <div className="flex items-start justify-between">
+          <div className="flex items-center gap-3">
+            <div className="rounded-lg bg-primary/10 p-2">
+              <Database className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <CardTitle className="text-lg">{project.name}</CardTitle>
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-muted-foreground">Status</span>
+          <Badge
+            variant={
+              project.state === ('succeeded' as OptimizationStepState)
+                ? 'default'
+                : project.state === ('running' as OptimizationStepState)
+                  ? 'secondary'
+                  : 'outline'
+            }
+          >
+            {project.state}
+          </Badge>
+        </div>
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-muted-foreground">WordPress</span>
+          <span className={`font-medium ${isConnected ? 'text-green-600' : 'text-muted-foreground'}`}>
+            {isConnected ? 'Connected' : 'Not connected'}
+          </span>
+        </div>
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-muted-foreground">Steps</span>
+          <span className="font-medium">{project.steps.length}</span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function ProjectsListPage() {
   const { data: projects = [], isLoading } = useListProjects();
@@ -55,48 +110,7 @@ export default function ProjectsListPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {projects.map((project) => (
-            <Card
-              key={project.id}
-              className="cursor-pointer hover:shadow-md transition-shadow"
-              onClick={() => navigate({ to: `/projects/${project.id}` })}
-            >
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="rounded-lg bg-primary/10 p-2">
-                      <Database className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <CardTitle className="text-lg">{project.name}</CardTitle>
-                    </div>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Status</span>
-                  <Badge
-                    variant={
-                      project.state === ('succeeded' as OptimizationStepState)
-                        ? 'default'
-                        : project.state === ('running' as OptimizationStepState)
-                          ? 'secondary'
-                          : 'outline'
-                    }
-                  >
-                    {project.state}
-                  </Badge>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Connection</span>
-                  <span className="font-medium">{project.credentialsSnapshot ? 'Connected' : 'Not connected'}</span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Steps</span>
-                  <span className="font-medium">{project.steps.length}</span>
-                </div>
-              </CardContent>
-            </Card>
+            <ProjectCard key={project.id} project={project} />
           ))}
         </div>
       )}

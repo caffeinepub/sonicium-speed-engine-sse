@@ -90,8 +90,11 @@ export class ExternalBlob {
     }
 }
 export interface Metrics {
-    score: bigint;
-    loadTime: bigint;
+    totalPageSize: bigint;
+    estimatedLcpImprovement: number;
+    numRequests: bigint;
+    pageLoadTime: bigint;
+    estimatedClsImprovement: number;
 }
 export interface ProjectStep {
     name: string;
@@ -162,17 +165,10 @@ export interface LogEntry {
     timestamp: bigint;
 }
 export type ProjectId = string;
-export interface WordpressCredentials {
-    dbPassword: string;
-    ftpUsername: string;
-    dbUsername: string;
-    ftpPassword: string;
-}
 export interface Project {
     id: ProjectId;
     owner: Principal;
     name: string;
-    credentialsSnapshot?: WordpressCredentials;
     tenantId: TenantId;
     state: OptimizationStepState;
     steps: Array<ProjectStep>;
@@ -208,7 +204,7 @@ export interface backendInterface {
     addOptimizationLog(log: OptimizationLog): Promise<void>;
     addTenantUser(user: Principal, profile: UserProfileDto): Promise<void>;
     assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
-    connectWordpress(projectId: ProjectId, creds: WordpressCredentials): Promise<void>;
+    connectWordpress(projectId: ProjectId): Promise<void>;
     createProject(name: string): Promise<ProjectId>;
     createReport(projectId: ProjectId, before: Metrics, after: Metrics): Promise<void>;
     getCallerUserProfile(): Promise<UserProfileDto | null>;
@@ -231,11 +227,12 @@ export interface backendInterface {
     saveCallerUserProfile(profile: UserProfileDto): Promise<void>;
     saveWPCredentials(creds: WP_Credentials): Promise<void>;
     startSafeOptimizationRun(projectId: ProjectId): Promise<string>;
+    triggerRollback(runId: string): Promise<void>;
     updateRunResult(runId: string, result: SafeOptimizationResult): Promise<void>;
     updateStepStatus(projectId: ProjectId, stepName: string, state: OptimizationStepState): Promise<void>;
     updateWorkflowStep(runId: string, stepName: string, state: OptimizationStepState): Promise<void>;
 }
-import type { Backup as _Backup, BackupStatus as _BackupStatus, LogEntry as _LogEntry, OptimizationLog as _OptimizationLog, OptimizationStepState as _OptimizationStepState, OptimizationStepStateTimeline as _OptimizationStepStateTimeline, Project as _Project, ProjectId as _ProjectId, ProjectStep as _ProjectStep, SafeOptimizationResult as _SafeOptimizationResult, SafeOptimizationRun as _SafeOptimizationRun, TenantId as _TenantId, UserProfileDto as _UserProfileDto, UserRole as _UserRole, WP_Credentials as _WP_Credentials, WordpressCredentials as _WordpressCredentials, WorkflowStep as _WorkflowStep } from "./declarations/backend.did.d.ts";
+import type { Backup as _Backup, BackupStatus as _BackupStatus, LogEntry as _LogEntry, OptimizationLog as _OptimizationLog, OptimizationStepState as _OptimizationStepState, OptimizationStepStateTimeline as _OptimizationStepStateTimeline, Project as _Project, ProjectId as _ProjectId, ProjectStep as _ProjectStep, SafeOptimizationResult as _SafeOptimizationResult, SafeOptimizationRun as _SafeOptimizationRun, TenantId as _TenantId, UserProfileDto as _UserProfileDto, UserRole as _UserRole, WP_Credentials as _WP_Credentials, WorkflowStep as _WorkflowStep } from "./declarations/backend.did.d.ts";
 export class Backend implements backendInterface {
     constructor(private actor: ActorSubclass<_SERVICE>, private _uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, private _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, private processError?: (error: unknown) => never){}
     async _initializeAccessControlWithSecret(arg0: string): Promise<void> {
@@ -322,17 +319,17 @@ export class Backend implements backendInterface {
             return result;
         }
     }
-    async connectWordpress(arg0: ProjectId, arg1: WordpressCredentials): Promise<void> {
+    async connectWordpress(arg0: ProjectId): Promise<void> {
         if (this.processError) {
             try {
-                const result = await this.actor.connectWordpress(arg0, arg1);
+                const result = await this.actor.connectWordpress(arg0);
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.connectWordpress(arg0, arg1);
+            const result = await this.actor.connectWordpress(arg0);
             return result;
         }
     }
@@ -424,28 +421,28 @@ export class Backend implements backendInterface {
         if (this.processError) {
             try {
                 const result = await this.actor.getProjectBackups(arg0);
-                return from_candid_vec_n35(this._uploadFile, this._downloadFile, result);
+                return from_candid_vec_n34(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getProjectBackups(arg0);
-            return from_candid_vec_n35(this._uploadFile, this._downloadFile, result);
+            return from_candid_vec_n34(this._uploadFile, this._downloadFile, result);
         }
     }
     async getProjectSteps(arg0: ProjectId): Promise<Array<ProjectStep>> {
         if (this.processError) {
             try {
                 const result = await this.actor.getProjectSteps(arg0);
-                return from_candid_vec_n32(this._uploadFile, this._downloadFile, result);
+                return from_candid_vec_n31(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getProjectSteps(arg0);
-            return from_candid_vec_n32(this._uploadFile, this._downloadFile, result);
+            return from_candid_vec_n31(this._uploadFile, this._downloadFile, result);
         }
     }
     async getReport(arg0: ProjectId): Promise<Report> {
@@ -466,14 +463,14 @@ export class Backend implements backendInterface {
         if (this.processError) {
             try {
                 const result = await this.actor.getSafeOptimizationRun(arg0);
-                return from_candid_SafeOptimizationRun_n40(this._uploadFile, this._downloadFile, result);
+                return from_candid_SafeOptimizationRun_n39(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getSafeOptimizationRun(arg0);
-            return from_candid_SafeOptimizationRun_n40(this._uploadFile, this._downloadFile, result);
+            return from_candid_SafeOptimizationRun_n39(this._uploadFile, this._downloadFile, result);
         }
     }
     async getUserProfile(arg0: Principal): Promise<UserProfileDto | null> {
@@ -494,14 +491,14 @@ export class Backend implements backendInterface {
         if (this.processError) {
             try {
                 const result = await this.actor.getWPCredentials(arg0);
-                return from_candid_opt_n44(this._uploadFile, this._downloadFile, result);
+                return from_candid_opt_n43(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getWPCredentials(arg0);
-            return from_candid_opt_n44(this._uploadFile, this._downloadFile, result);
+            return from_candid_opt_n43(this._uploadFile, this._downloadFile, result);
         }
     }
     async isCallerAdmin(): Promise<boolean> {
@@ -522,28 +519,28 @@ export class Backend implements backendInterface {
         if (this.processError) {
             try {
                 const result = await this.actor.listOptimizationLogsByProject(arg0);
-                return from_candid_vec_n45(this._uploadFile, this._downloadFile, result);
+                return from_candid_vec_n44(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.listOptimizationLogsByProject(arg0);
-            return from_candid_vec_n45(this._uploadFile, this._downloadFile, result);
+            return from_candid_vec_n44(this._uploadFile, this._downloadFile, result);
         }
     }
     async listProjects(): Promise<Array<Project>> {
         if (this.processError) {
             try {
                 const result = await this.actor.listProjects();
-                return from_candid_vec_n46(this._uploadFile, this._downloadFile, result);
+                return from_candid_vec_n45(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.listProjects();
-            return from_candid_vec_n46(this._uploadFile, this._downloadFile, result);
+            return from_candid_vec_n45(this._uploadFile, this._downloadFile, result);
         }
     }
     async listTenantUsers(): Promise<Array<Principal>> {
@@ -644,6 +641,20 @@ export class Backend implements backendInterface {
             return result;
         }
     }
+    async triggerRollback(arg0: string): Promise<void> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.triggerRollback(arg0);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.triggerRollback(arg0);
+            return result;
+        }
+    }
     async updateRunResult(arg0: string, arg1: SafeOptimizationResult): Promise<void> {
         if (this.processError) {
             try {
@@ -687,11 +698,11 @@ export class Backend implements backendInterface {
         }
     }
 }
-function from_candid_BackupStatus_n38(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _BackupStatus): BackupStatus {
-    return from_candid_variant_n39(_uploadFile, _downloadFile, value);
+function from_candid_BackupStatus_n37(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _BackupStatus): BackupStatus {
+    return from_candid_variant_n38(_uploadFile, _downloadFile, value);
 }
-function from_candid_Backup_n36(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Backup): Backup {
-    return from_candid_record_n37(_uploadFile, _downloadFile, value);
+function from_candid_Backup_n35(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Backup): Backup {
+    return from_candid_record_n36(_uploadFile, _downloadFile, value);
 }
 function from_candid_OptimizationLog_n21(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _OptimizationLog): OptimizationLog {
     return from_candid_record_n22(_uploadFile, _downloadFile, value);
@@ -702,14 +713,14 @@ function from_candid_OptimizationStepStateTimeline_n26(_uploadFile: (file: Exter
 function from_candid_OptimizationStepState_n23(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _OptimizationStepState): OptimizationStepState {
     return from_candid_variant_n24(_uploadFile, _downloadFile, value);
 }
-function from_candid_ProjectStep_n33(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _ProjectStep): ProjectStep {
-    return from_candid_record_n34(_uploadFile, _downloadFile, value);
+function from_candid_ProjectStep_n32(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _ProjectStep): ProjectStep {
+    return from_candid_record_n33(_uploadFile, _downloadFile, value);
 }
 function from_candid_Project_n29(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _Project): Project {
     return from_candid_record_n30(_uploadFile, _downloadFile, value);
 }
-function from_candid_SafeOptimizationRun_n40(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _SafeOptimizationRun): SafeOptimizationRun {
-    return from_candid_record_n41(_uploadFile, _downloadFile, value);
+function from_candid_SafeOptimizationRun_n39(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _SafeOptimizationRun): SafeOptimizationRun {
+    return from_candid_record_n40(_uploadFile, _downloadFile, value);
 }
 function from_candid_UserProfileDto_n16(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _UserProfileDto): UserProfileDto {
     return from_candid_record_n17(_uploadFile, _downloadFile, value);
@@ -717,8 +728,8 @@ function from_candid_UserProfileDto_n16(_uploadFile: (file: ExternalBlob) => Pro
 function from_candid_UserRole_n18(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _UserRole): UserRole {
     return from_candid_variant_n19(_uploadFile, _downloadFile, value);
 }
-function from_candid_WorkflowStep_n43(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _WorkflowStep): WorkflowStep {
-    return from_candid_record_n34(_uploadFile, _downloadFile, value);
+function from_candid_WorkflowStep_n42(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _WorkflowStep): WorkflowStep {
+    return from_candid_record_n33(_uploadFile, _downloadFile, value);
 }
 function from_candid_opt_n15(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_UserProfileDto]): UserProfileDto | null {
     return value.length === 0 ? null : from_candid_UserProfileDto_n16(_uploadFile, _downloadFile, value[0]);
@@ -726,10 +737,7 @@ function from_candid_opt_n15(_uploadFile: (file: ExternalBlob) => Promise<Uint8A
 function from_candid_opt_n20(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_OptimizationLog]): OptimizationLog | null {
     return value.length === 0 ? null : from_candid_OptimizationLog_n21(_uploadFile, _downloadFile, value[0]);
 }
-function from_candid_opt_n31(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_WordpressCredentials]): WordpressCredentials | null {
-    return value.length === 0 ? null : value[0];
-}
-function from_candid_opt_n44(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_WP_Credentials]): WP_Credentials | null {
+function from_candid_opt_n43(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_WP_Credentials]): WP_Credentials | null {
     return value.length === 0 ? null : value[0];
 }
 function from_candid_record_n17(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
@@ -775,7 +783,6 @@ function from_candid_record_n30(_uploadFile: (file: ExternalBlob) => Promise<Uin
     id: _ProjectId;
     owner: Principal;
     name: string;
-    credentialsSnapshot: [] | [_WordpressCredentials];
     tenantId: _TenantId;
     state: _OptimizationStepState;
     steps: Array<_ProjectStep>;
@@ -783,7 +790,6 @@ function from_candid_record_n30(_uploadFile: (file: ExternalBlob) => Promise<Uin
     id: ProjectId;
     owner: Principal;
     name: string;
-    credentialsSnapshot?: WordpressCredentials;
     tenantId: TenantId;
     state: OptimizationStepState;
     steps: Array<ProjectStep>;
@@ -792,13 +798,12 @@ function from_candid_record_n30(_uploadFile: (file: ExternalBlob) => Promise<Uin
         id: value.id,
         owner: value.owner,
         name: value.name,
-        credentialsSnapshot: record_opt_to_undefined(from_candid_opt_n31(_uploadFile, _downloadFile, value.credentialsSnapshot)),
         tenantId: value.tenantId,
         state: from_candid_OptimizationStepState_n23(_uploadFile, _downloadFile, value.state),
-        steps: from_candid_vec_n32(_uploadFile, _downloadFile, value.steps)
+        steps: from_candid_vec_n31(_uploadFile, _downloadFile, value.steps)
     };
 }
-function from_candid_record_n34(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_record_n33(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     name: string;
     state: _OptimizationStepState;
     timeline: _OptimizationStepStateTimeline;
@@ -813,7 +818,7 @@ function from_candid_record_n34(_uploadFile: (file: ExternalBlob) => Promise<Uin
         timeline: from_candid_OptimizationStepStateTimeline_n26(_uploadFile, _downloadFile, value.timeline)
     };
 }
-function from_candid_record_n37(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_record_n36(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     status: _BackupStatus;
     step: string;
     projectId: _ProjectId;
@@ -825,13 +830,13 @@ function from_candid_record_n37(_uploadFile: (file: ExternalBlob) => Promise<Uin
     timestamp: bigint;
 } {
     return {
-        status: from_candid_BackupStatus_n38(_uploadFile, _downloadFile, value.status),
+        status: from_candid_BackupStatus_n37(_uploadFile, _downloadFile, value.status),
         step: value.step,
         projectId: value.projectId,
         timestamp: value.timestamp
     };
 }
-function from_candid_record_n41(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_record_n40(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     id: string;
     result: _SafeOptimizationResult;
     owner: Principal;
@@ -854,7 +859,7 @@ function from_candid_record_n41(_uploadFile: (file: ExternalBlob) => Promise<Uin
         id: value.id,
         result: value.result,
         owner: value.owner,
-        steps: from_candid_vec_n42(_uploadFile, _downloadFile, value.steps),
+        steps: from_candid_vec_n41(_uploadFile, _downloadFile, value.steps),
         projectId: value.projectId,
         timestamp: value.timestamp,
         finalState: from_candid_OptimizationStepState_n23(_uploadFile, _downloadFile, value.finalState),
@@ -887,7 +892,7 @@ function from_candid_variant_n24(_uploadFile: (file: ExternalBlob) => Promise<Ui
 }): OptimizationStepState {
     return "queued" in value ? OptimizationStepState.queued : "failed" in value ? OptimizationStepState.failed : "running" in value ? OptimizationStepState.running : "succeeded" in value ? OptimizationStepState.succeeded : value;
 }
-function from_candid_variant_n39(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+function from_candid_variant_n38(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
     pending: null;
 } | {
     completed: null;
@@ -904,19 +909,19 @@ function from_candid_vec_n25(_uploadFile: (file: ExternalBlob) => Promise<Uint8A
 function from_candid_vec_n27(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<[string, _OptimizationStepState]>): Array<[string, OptimizationStepState]> {
     return value.map((x)=>from_candid_tuple_n28(_uploadFile, _downloadFile, x));
 }
-function from_candid_vec_n32(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_ProjectStep>): Array<ProjectStep> {
-    return value.map((x)=>from_candid_ProjectStep_n33(_uploadFile, _downloadFile, x));
+function from_candid_vec_n31(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_ProjectStep>): Array<ProjectStep> {
+    return value.map((x)=>from_candid_ProjectStep_n32(_uploadFile, _downloadFile, x));
 }
-function from_candid_vec_n35(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Backup>): Array<Backup> {
-    return value.map((x)=>from_candid_Backup_n36(_uploadFile, _downloadFile, x));
+function from_candid_vec_n34(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Backup>): Array<Backup> {
+    return value.map((x)=>from_candid_Backup_n35(_uploadFile, _downloadFile, x));
 }
-function from_candid_vec_n42(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_WorkflowStep>): Array<WorkflowStep> {
-    return value.map((x)=>from_candid_WorkflowStep_n43(_uploadFile, _downloadFile, x));
+function from_candid_vec_n41(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_WorkflowStep>): Array<WorkflowStep> {
+    return value.map((x)=>from_candid_WorkflowStep_n42(_uploadFile, _downloadFile, x));
 }
-function from_candid_vec_n45(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_OptimizationLog>): Array<OptimizationLog> {
+function from_candid_vec_n44(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_OptimizationLog>): Array<OptimizationLog> {
     return value.map((x)=>from_candid_OptimizationLog_n21(_uploadFile, _downloadFile, x));
 }
-function from_candid_vec_n46(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Project>): Array<Project> {
+function from_candid_vec_n45(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_Project>): Array<Project> {
     return value.map((x)=>from_candid_Project_n29(_uploadFile, _downloadFile, x));
 }
 function to_candid_BackupStatus_n1(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: BackupStatus): _BackupStatus {

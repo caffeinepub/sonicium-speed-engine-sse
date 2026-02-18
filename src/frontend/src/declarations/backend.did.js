@@ -49,13 +49,13 @@ export const UserProfileDto = IDL.Record({
   'lastName' : IDL.Text,
   'firstName' : IDL.Text,
 });
-export const WordpressCredentials = IDL.Record({
-  'dbPassword' : IDL.Text,
-  'ftpUsername' : IDL.Text,
-  'dbUsername' : IDL.Text,
-  'ftpPassword' : IDL.Text,
+export const Metrics = IDL.Record({
+  'totalPageSize' : IDL.Nat,
+  'estimatedLcpImprovement' : IDL.Float64,
+  'numRequests' : IDL.Nat,
+  'pageLoadTime' : IDL.Nat,
+  'estimatedClsImprovement' : IDL.Float64,
 });
-export const Metrics = IDL.Record({ 'score' : IDL.Nat, 'loadTime' : IDL.Nat });
 export const ProjectStep = IDL.Record({
   'name' : IDL.Text,
   'state' : OptimizationStepState,
@@ -65,7 +65,6 @@ export const Project = IDL.Record({
   'id' : ProjectId,
   'owner' : IDL.Principal,
   'name' : IDL.Text,
-  'credentialsSnapshot' : IDL.Opt(WordpressCredentials),
   'tenantId' : TenantId,
   'state' : OptimizationStepState,
   'steps' : IDL.Vec(ProjectStep),
@@ -127,7 +126,7 @@ export const idlService = IDL.Service({
   'addOptimizationLog' : IDL.Func([OptimizationLog], [], []),
   'addTenantUser' : IDL.Func([IDL.Principal, UserProfileDto], [], []),
   'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
-  'connectWordpress' : IDL.Func([ProjectId, WordpressCredentials], [], []),
+  'connectWordpress' : IDL.Func([ProjectId], [], []),
   'createProject' : IDL.Func([IDL.Text], [ProjectId], []),
   'createReport' : IDL.Func([ProjectId, Metrics, Metrics], [], []),
   'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfileDto)], ['query']),
@@ -174,6 +173,7 @@ export const idlService = IDL.Service({
   'saveCallerUserProfile' : IDL.Func([UserProfileDto], [], []),
   'saveWPCredentials' : IDL.Func([WP_Credentials], [], []),
   'startSafeOptimizationRun' : IDL.Func([ProjectId], [IDL.Text], []),
+  'triggerRollback' : IDL.Func([IDL.Text], [], []),
   'updateRunResult' : IDL.Func([IDL.Text, SafeOptimizationResult], [], []),
   'updateStepStatus' : IDL.Func(
       [ProjectId, IDL.Text, OptimizationStepState],
@@ -231,13 +231,13 @@ export const idlFactory = ({ IDL }) => {
     'lastName' : IDL.Text,
     'firstName' : IDL.Text,
   });
-  const WordpressCredentials = IDL.Record({
-    'dbPassword' : IDL.Text,
-    'ftpUsername' : IDL.Text,
-    'dbUsername' : IDL.Text,
-    'ftpPassword' : IDL.Text,
+  const Metrics = IDL.Record({
+    'totalPageSize' : IDL.Nat,
+    'estimatedLcpImprovement' : IDL.Float64,
+    'numRequests' : IDL.Nat,
+    'pageLoadTime' : IDL.Nat,
+    'estimatedClsImprovement' : IDL.Float64,
   });
-  const Metrics = IDL.Record({ 'score' : IDL.Nat, 'loadTime' : IDL.Nat });
   const ProjectStep = IDL.Record({
     'name' : IDL.Text,
     'state' : OptimizationStepState,
@@ -247,7 +247,6 @@ export const idlFactory = ({ IDL }) => {
     'id' : ProjectId,
     'owner' : IDL.Principal,
     'name' : IDL.Text,
-    'credentialsSnapshot' : IDL.Opt(WordpressCredentials),
     'tenantId' : TenantId,
     'state' : OptimizationStepState,
     'steps' : IDL.Vec(ProjectStep),
@@ -309,7 +308,7 @@ export const idlFactory = ({ IDL }) => {
     'addOptimizationLog' : IDL.Func([OptimizationLog], [], []),
     'addTenantUser' : IDL.Func([IDL.Principal, UserProfileDto], [], []),
     'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
-    'connectWordpress' : IDL.Func([ProjectId, WordpressCredentials], [], []),
+    'connectWordpress' : IDL.Func([ProjectId], [], []),
     'createProject' : IDL.Func([IDL.Text], [ProjectId], []),
     'createReport' : IDL.Func([ProjectId, Metrics, Metrics], [], []),
     'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfileDto)], ['query']),
@@ -360,6 +359,7 @@ export const idlFactory = ({ IDL }) => {
     'saveCallerUserProfile' : IDL.Func([UserProfileDto], [], []),
     'saveWPCredentials' : IDL.Func([WP_Credentials], [], []),
     'startSafeOptimizationRun' : IDL.Func([ProjectId], [IDL.Text], []),
+    'triggerRollback' : IDL.Func([IDL.Text], [], []),
     'updateRunResult' : IDL.Func([IDL.Text, SafeOptimizationResult], [], []),
     'updateStepStatus' : IDL.Func(
         [ProjectId, IDL.Text, OptimizationStepState],
