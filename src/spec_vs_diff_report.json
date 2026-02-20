@@ -1,45 +1,38 @@
 {
   "kind": "spec_vs_diff_report",
   "version": "1.0",
-  "generatedAt": "2026-02-18T14:19:24.658Z",
-  "summary": "REQ-1 and REQ-3 appear implemented (AuthPage shows login error + retry guidance and disables button while logging in; ConfigurationError/ProductionErrorScreen now support a MISSING_II_URL code). REQ-2 is only partially met: a runtime shim is added in index.html, but the diff does not clearly implement the required import.meta.env -> process.env.II_URL population, and the fail-fast ConfigurationError is thrown at module load time in App.tsx which may not be caught by the existing AppErrorBoundary as required.",
-  "missing_requirements": [
+  "generatedAt": "2026-02-18T14:40:30.984Z",
+  "summary": "The diff implements user-friendly Internet Identity error translations, adds popup-blocked detection with an II_URL new-tab link, and shows an Internet Identity troubleshooting checklist on login failures. No clear unmet requirements are evident from the provided diff summary, though some additional non-requested changes/files were introduced.",
+  "missing_requirements": [],
+  "hallucinated_features": [
     {
-      "id": "REQ-2",
-      "requirement": "On app startup, if process.env.II_URL is missing but a Vite env value (e.g., import.meta.env.VITE_II_URL) is present, set process.env.II_URL to that value before any login attempt.",
-      "reason": "The added shim populates II_URL from a literal HTML placeholder (%VITE_II_URL%) rather than from import.meta.env at runtime; no TS/JS code shown reads import.meta.env.VITE_II_URL and assigns it to process.env.II_URL.",
+      "description": "Added/updated project metadata/tracking files (project_state.json) not requested in the BuildRequest.",
+      "reason": "BuildRequest focuses on sign-in page messaging and popup guidance; no requirement mentions updating project state metadata.",
       "evidence": [
-        "frontend/index.html",
-        "frontend/src/lib/iiUrlRuntime.ts"
+        "project_state.json"
       ]
     },
     {
-      "id": "REQ-2",
-      "requirement": "If neither process.env.II_URL nor the chosen Vite env value is present, throw a ConfigurationError that is caught by the existing AppErrorBoundary and renders ProductionErrorScreen.",
-      "reason": "validateInternetIdentityUrl() is invoked at App.tsx module load time (top-level) before AppErrorBoundary is rendered; errors thrown during module initialization typically bypass React error boundaries. The diff does not show an alternate mechanism ensuring AppErrorBoundary catches this ConfigurationError.",
+      "description": "Updated/added repository summary file (frontend-file-summaries.txt) not requested in the BuildRequest.",
+      "reason": "BuildRequest does not request maintaining or regenerating a frontend file summary index.",
       "evidence": [
-        "frontend/src/App.tsx",
-        "frontend/src/lib/iiUrlRuntime.ts"
+        "frontend-file-summaries.txt"
       ]
-    }
-  ],
-  "hallucinated_features": [
+    },
     {
-      "description": "Internet Identity URL format validation (attempting new URL(iiUrl)) and throwing MISSING_II_URL for invalid URL format.",
-      "reason": "REQ-2/REQ-3 require presence of II_URL and a dedicated missing-II-URL code/message, but do not request URL syntax validation or using the 'missing' code for an invalid-format URL.",
+      "description": "Added a hardcoded fallback Internet Identity URL ('https://identity.ic0.app') when process.env.II_URL is not set.",
+      "reason": "REQ-2 specifies using the configured Internet Identity provider URL (process.env.II_URL) for the guidance link/button; adding a fallback URL was not explicitly requested.",
       "evidence": [
-        "frontend/src/lib/iiUrlRuntime.ts"
+        "frontend/src/pages/Auth/AuthPage.tsx"
       ]
     }
   ],
   "confidence": 0.74,
   "changed_files": [
     "frontend-file-summaries.txt",
-    "frontend/index.html",
-    "frontend/src/App.tsx",
-    "frontend/src/components/system/ProductionErrorScreen.tsx",
-    "frontend/src/lib/errors.ts",
-    "frontend/src/lib/iiUrlRuntime.ts",
+    "frontend/src/components/auth/IITroubleshootingChecklist.tsx",
+    "frontend/src/hooks/usePopupBlockedGuidance.ts",
+    "frontend/src/lib/iiLoginMessages.ts",
     "frontend/src/pages/Auth/AuthPage.tsx",
     "project_state.json"
   ]

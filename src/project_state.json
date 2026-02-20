@@ -1,40 +1,48 @@
 {
   "schemaVersion": "1.0.0",
   "projectStateVersion": 3,
-  "summary": "New project",
-  "architectural_notes": [],
+  "summary": "Project includes an Internet Identity sign-in flow; user reports a recurring “Sign In Failed / Try Again” issue likely related to cancelled/blocked login popup.",
+  "architectural_notes": [
+    "Authentication uses Internet Identity (popup-based login flow)."
+  ],
   "known_issues": [
-    "Page 'Sonicium Speed Engine' not working for the user (unclear failure point; likely around sign-in/auth flow).",
-    "Authentication currently only supports Internet Identity; Email/Password and Google OAuth are unavailable in this version (may block some users)."
+    "Users encounter “Sign In Failed / Try Again” during Internet Identity login (likely due to popup blocked/closed/cancelled or interrupted auth flow)."
   ],
   "isFixRequest": true,
   "existing_features": [
     {
-      "id": "feature-make-the-sonicium-speed-engine-sign-in-page-resilient-and-user-informative-when-internet-identity-login-fails-by-displaying-the-current-internet-identity-login-error-state-and-clear-retry-guidance-in-the-ui",
-      "title": "Make the \"Sonicium Speed Engine\" sign-in page resilient and user-informative when Internet Identity login fails by displaying the current Internet Identity login error state and clear retry guidance in the UI.",
+      "id": "feature-update-the-sign-in-page-to-translate-common-internet-identity-login-failures-including-userinterrupt-into-clear-user-friendly-english-error-messages-with-actionable-guidance-instead-of-showing-raw-unclear-error-text",
+      "title": "Update the sign-in page to translate common Internet Identity login failures (including \"UserInterrupt\") into clear, user-friendly English error messages with actionable guidance, instead of showing raw/unclear error text.",
       "reqIds": [
         "REQ-1"
       ],
       "version": 1
     },
     {
-      "id": "feature-ensure-the-internet-identity-provider-url-used-by-the-authentication-hook-is-correctly-available-at-runtime-in-production-builds-by-adding-a-frontend-runtime-environment-shim-that-populates-process-env-ii-url-as-referenced-by-the-existing-internet-identity-hook-from-a-vite-runtime-environment-variable-and-fail-fast-with-a-user-friendly-configuration-error-when-no-ii-url-is-configured",
-      "title": "Ensure the Internet Identity provider URL used by the authentication hook is correctly available at runtime in production builds by adding a frontend runtime environment shim that populates `process.env.II_URL` (as referenced by the existing Internet Identity hook) from a Vite runtime environment variable, and fail fast with a user-friendly configuration error when no II URL is configured.",
+      "id": "feature-add-client-side-detection-and-guidance-for-likely-popup-blocked-internet-identity-login-attempts-on-the-sign-in-page-without-modifying-the-existing-internet-identity-hook",
+      "title": "Add client-side detection and guidance for likely popup-blocked Internet Identity login attempts on the sign-in page (without modifying the existing Internet Identity hook).",
       "reqIds": [
         "REQ-2"
       ],
       "version": 1
     },
     {
-      "id": "feature-extend-the-configuration-error-code-system-to-support-a-dedicated-missing-internet-identity-url-error-code-so-productionerrorscreen-can-show-a-specific-actionable-message-for-this-misconfiguration",
-      "title": "Extend the configuration error code system to support a dedicated \"missing Internet Identity URL\" error code so ProductionErrorScreen can show a specific, actionable message for this misconfiguration.",
+      "id": "feature-ensure-the-sign-in-error-ui-presents-a-compact-troubleshooting-checklist-tailored-to-internet-identity-popup-blocked-window-closed-back-reload-during-login-when-a-login-fails",
+      "title": "Ensure the sign-in error UI presents a compact troubleshooting checklist tailored to Internet Identity (popup blocked, window closed, back/reload during login) when a login fails.",
       "reqIds": [
         "REQ-3"
       ],
       "version": 1
     }
   ],
-  "new_feature_requests": [],
+  "new_feature_requests": [
+    {
+      "id": "AR-1",
+      "summary": "Improve Internet Identity login failure handling (detect popup blocked/cancelled) and show a clearer, user-friendly error message with retry guidance.",
+      "reqIds": [],
+      "status": "pending"
+    }
+  ],
   "projectName": "Sonicium Speed Engine",
   "clarification_mode": "instant",
   "clarification_rounds": 0

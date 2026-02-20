@@ -2,9 +2,10 @@
   "kind": "feature_evidence_report",
   "features": [
     {
-      "featureId": "feature-make-the-sonicium-speed-engine-sign-in-page-resilient-and-user-informative-when-internet-identity-login-fails-by-displaying-the-current-internet-identity-login-error-state-and-clear-retry-guidance-in-the-ui",
-      "featureTitle": "Make the \"Sonicium Speed Engine\" sign-in page resilient and user-informative when Internet Identity login fails by displaying the current Internet Identity login error state and clear retry guidance in the UI.",
+      "featureId": "feature-update-the-sign-in-page-to-translate-common-internet-identity-login-failures-including-userinterrupt-into-clear-user-friendly-english-error-messages-with-actionable-guidance-instead-of-showing-raw-unclear-error-text",
+      "featureTitle": "Update the sign-in page to translate common Internet Identity login failures (including \"UserInterrupt\") into clear, user-friendly English error messages with actionable guidance, instead of showing raw/unclear error text.",
       "files": [
+        "frontend/src/lib/iiLoginMessages.ts",
         "frontend/src/pages/Auth/AuthPage.tsx"
       ],
       "components": [
@@ -21,12 +22,11 @@
       "confidence": "high"
     },
     {
-      "featureId": "feature-ensure-the-internet-identity-provider-url-used-by-the-authentication-hook-is-correctly-available-at-runtime-in-production-builds-by-adding-a-frontend-runtime-environment-shim-that-populates-process-env-ii-url-as-referenced-by-the-existing-internet-identity-hook-from-a-vite-runtime-environment-variable-and-fail-fast-with-a-user-friendly-configuration-error-when-no-ii-url-is-configured",
-      "featureTitle": "Ensure the Internet Identity provider URL used by the authentication hook is correctly available at runtime in production builds by adding a frontend runtime environment shim that populates `process.env.II_URL` (as referenced by the existing Internet Identity hook) from a Vite runtime environment variable, and fail fast with a user-friendly configuration error when no II URL is configured.",
+      "featureId": "feature-add-client-side-detection-and-guidance-for-likely-popup-blocked-internet-identity-login-attempts-on-the-sign-in-page-without-modifying-the-existing-internet-identity-hook",
+      "featureTitle": "Add client-side detection and guidance for likely popup-blocked Internet Identity login attempts on the sign-in page (without modifying the existing Internet Identity hook).",
       "files": [
-        "frontend/index.html",
-        "frontend/src/App.tsx",
-        "frontend/src/lib/iiUrlRuntime.ts"
+        "frontend/src/hooks/usePopupBlockedGuidance.ts",
+        "frontend/src/pages/Auth/AuthPage.tsx"
       ],
       "components": [
         "authorization@4.0.0",
@@ -42,11 +42,11 @@
       "confidence": "high"
     },
     {
-      "featureId": "feature-extend-the-configuration-error-code-system-to-support-a-dedicated-missing-internet-identity-url-error-code-so-productionerrorscreen-can-show-a-specific-actionable-message-for-this-misconfiguration",
-      "featureTitle": "Extend the configuration error code system to support a dedicated \"missing Internet Identity URL\" error code so ProductionErrorScreen can show a specific, actionable message for this misconfiguration.",
+      "featureId": "feature-ensure-the-sign-in-error-ui-presents-a-compact-troubleshooting-checklist-tailored-to-internet-identity-popup-blocked-window-closed-back-reload-during-login-when-a-login-fails",
+      "featureTitle": "Ensure the sign-in error UI presents a compact troubleshooting checklist tailored to Internet Identity (popup blocked, window closed, back/reload during login) when a login fails.",
       "files": [
-        "frontend/src/components/system/ProductionErrorScreen.tsx",
-        "frontend/src/lib/errors.ts"
+        "frontend/src/components/auth/IITroubleshootingChecklist.tsx",
+        "frontend/src/pages/Auth/AuthPage.tsx"
       ],
       "components": [
         "authorization@4.0.0",

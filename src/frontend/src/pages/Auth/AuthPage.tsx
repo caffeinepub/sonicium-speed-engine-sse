@@ -2,13 +2,17 @@ import { useInternetIdentity } from '../../hooks/useInternetIdentity';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '../../components/ui/alert';
-import { Loader2, Zap, AlertCircle } from 'lucide-react';
+import { Loader2, Zap, AlertCircle, ExternalLink } from 'lucide-react';
 import { useEffect } from 'react';
 import { useNavigate } from '@tanstack/react-router';
+import { getFriendlyLoginError } from '../../lib/iiLoginMessages';
+import { usePopupBlockedGuidance } from '../../hooks/usePopupBlockedGuidance';
+import { IITroubleshootingChecklist } from '../../components/auth/IITroubleshootingChecklist';
 
 export default function AuthPage() {
   const { login, loginStatus, identity, loginError } = useInternetIdentity();
   const navigate = useNavigate();
+  const { isPopupLikelyBlocked, startDetection, reset } = usePopupBlockedGuidance();
 
   useEffect(() => {
     if (identity) {
@@ -16,15 +20,31 @@ export default function AuthPage() {
     }
   }, [identity, navigate]);
 
+  // Reset popup guidance when login succeeds or identity is present
+  useEffect(() => {
+    if (identity || loginStatus === 'success') {
+      reset();
+    }
+  }, [identity, loginStatus, reset]);
+
   const isLoggingIn = loginStatus === 'logging-in';
   const isLoginError = loginStatus === 'loginError';
 
   const handleLogin = async () => {
+    reset(); // Clear any previous popup guidance
+    startDetection(); // Start detecting popup blocking
     try {
       await login();
     } catch (error) {
       console.error('Login failed:', error);
     }
+  };
+
+  const friendlyError = isLoginError ? getFriendlyLoginError(loginError?.message) : null;
+
+  const handleOpenII = () => {
+    const iiUrl = process.env.II_URL || 'https://identity.ic0.app';
+    window.open(iiUrl, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -44,12 +64,35 @@ export default function AuthPage() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          {isLoginError && (
-            <Alert variant="destructive">
+          {isLoginError && friendlyError && (
+            <>
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>{friendlyError.title}</AlertTitle>
+                <AlertDescription>{friendlyError.message}</AlertDescription>
+              </Alert>
+              <IITroubleshootingChecklist />
+            </>
+          )}
+
+          {isPopupLikelyBlocked && !isLoginError && (
+            <Alert>
               <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Sign In Failed</AlertTitle>
-              <AlertDescription>
-                {loginError?.message || 'Unable to sign in with Internet Identity. Please try again.'}
+              <AlertTitle>Popup May Be Blocked</AlertTitle>
+              <AlertDescription className="space-y-3">
+                <p>
+                  The sign-in window may have been blocked by your browser. Please allow popups for
+                  this site and try again.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleOpenII}
+                  className="w-full"
+                >
+                  <ExternalLink className="mr-2 h-4 w-4" />
+                  Open Internet Identity in New Tab
+                </Button>
               </AlertDescription>
             </Alert>
           )}

@@ -1,71 +1,78 @@
 {
   "kind": "build_request",
-  "title": "Fix Sonicium Speed Engine sign-in page (Internet Identity)",
+  "title": "Improve Internet Identity sign-in failure messaging and popup-blocked guidance",
   "projectName": "Sonicium Speed Engine",
-  "priority": "high",
+  "priority": "normal",
   "requirements": [
     {
       "id": "REQ-1",
-      "text": "Make the \"Sonicium Speed Engine\" sign-in page resilient and user-informative when Internet Identity login fails by displaying the current Internet Identity login error state and clear retry guidance in the UI.",
+      "text": "Update the sign-in page to translate common Internet Identity login failures (including \"UserInterrupt\") into clear, user-friendly English error messages with actionable guidance, instead of showing raw/unclear error text.",
       "target": "frontend",
       "source": {
         "messageIds": [
-          "msg-6"
+          "recent-messages-User-1",
+          "recent-messages-User-2"
         ],
         "quotes": [
-          "dont work in this page Sonicium Speed Engine\nSafe WordPress speed optimization without plugin installation\nSign in with Internet Identity\nThis application uses Internet Identity for secure authentication.\n\nEmail/Password and Google OAuth are not available in this version."
+          "Sign In Failed\nUserInterrupt\nTry Again",
+          "Solv this problems"
         ]
       },
       "acceptanceCriteria": [
-        "If Internet Identity login fails (loginStatus becomes \"loginError\"), the Auth page shows an error message in English and provides a clear action to try signing in again.",
-        "The existing user-facing copy remains in English and still states: \"Sign in with Internet Identity\", \"This application uses Internet Identity for secure authentication.\", and \"Email/Password and Google OAuth are not available in this version.\"",
-        "The sign-in button is disabled and shows a loading state while loginStatus is \"logging-in\" (no duplicate login attempts)."
+        "When loginStatus is \"loginError\" and loginError.message contains \"UserInterrupt\" (or equivalent cancel/interrupt text), the UI displays a message indicating the login was cancelled/closed and can be retried (no raw \"UserInterrupt\" text shown).",
+        "When loginStatus is \"loginError\" and loginError.message is missing or generic (e.g. \"Login failed\"), the UI displays a helpful fallback that suggests retrying and checking popup blockers.",
+        "All user-facing text added/changed for this fix is in English.",
+        "The existing button behavior remains: it shows \"Signing in...\" while logging-in and \"Try Again\" on loginError."
       ]
     },
     {
       "id": "REQ-2",
-      "text": "Ensure the Internet Identity provider URL used by the authentication hook is correctly available at runtime in production builds by adding a frontend runtime environment shim that populates `process.env.II_URL` (as referenced by the existing Internet Identity hook) from a Vite runtime environment variable, and fail fast with a user-friendly configuration error when no II URL is configured.",
+      "text": "Add client-side detection and guidance for likely popup-blocked Internet Identity login attempts on the sign-in page (without modifying the existing Internet Identity hook).",
       "target": "frontend",
       "source": {
         "messageIds": [
-          "msg-6"
+          "recent-messages-User-1",
+          "recent-messages-User-2"
         ],
         "quotes": [
-          "dont work in this page Sonicium Speed Engine"
+          "Sign In Failed\nUserInterrupt\nTry Again",
+          "Solv this problems"
         ]
       },
       "acceptanceCriteria": [
-        "On app startup, if `process.env.II_URL` is missing but a Vite env value (e.g., `import.meta.env.VITE_II_URL`) is present, the app sets `process.env.II_URL` to that value before any login attempt.",
-        "If neither `process.env.II_URL` nor the chosen Vite env value is present, the app throws a ConfigurationError that is caught by the existing AppErrorBoundary and renders a clear ProductionErrorScreen explaining that Internet Identity is not configured.",
-        "This change does not modify any files in the immutable paths list (in particular, do not edit `frontend/src/hooks/useInternetIdentity.ts(x)` or `frontend/src/main.tsx`)."
+        "After the user clicks \"Sign in with Internet Identity\", if the browser does not appear to open/focus a login window (e.g., no window blur/visibility change within a short timeout), the UI shows guidance that the popup may be blocked and instructs the user to allow popups for the site and try again.",
+        "The guidance includes a direct link/button to open the configured Internet Identity provider URL (process.env.II_URL) in a new tab so users can verify it loads and adjust browser popup settings.",
+        "The popup-blocked guidance does not interfere with successful logins (it should not show if the login proceeds normally and the user authenticates)."
       ]
     },
     {
       "id": "REQ-3",
-      "text": "Extend the configuration error code system to support a dedicated \"missing Internet Identity URL\" error code so ProductionErrorScreen can show a specific, actionable message for this misconfiguration.",
+      "text": "Ensure the sign-in error UI presents a compact troubleshooting checklist tailored to Internet Identity (popup blocked, window closed, back/reload during login) when a login fails.",
       "target": "frontend",
       "source": {
         "messageIds": [
-          "msg-6"
+          "recent-messages-User-1",
+          "recent-messages-User-2"
         ],
         "quotes": [
-          "Sign in with Internet Identity"
+          "Sign In Failed\nUserInterrupt\nTry Again",
+          "Solv this problems"
         ]
       },
       "acceptanceCriteria": [
-        "`ConfigurationError` supports a new code for missing Internet Identity URL configuration (e.g., `MISSING_II_URL`).",
-        "ProductionErrorScreen renders a specific title/description and recommended remediation steps when this new error code is encountered (in English)."
+        "On loginError, the sign-in page displays 2–5 concise troubleshooting steps specific to Internet Identity login interruption (e.g., allow popups, do not close the identity window, do not refresh during auth).",
+        "Troubleshooting text is only shown on loginError (not during normal idle state)."
       ]
     }
   ],
   "constraints": [
-    "Do not edit files under `frontend/src/hooks/useInternetIdentity.ts`, `frontend/src/hooks/useInternetIdentity.tsx`, `frontend/src/hooks/useActor.ts`, `frontend/src/main.tsx`, or anything in `frontend/src/components/ui` (compose them instead).",
-    "Authentication must remain Internet Identity-only (do not add Email/Password or Google OAuth)."
+    "Do not modify files listed as immutable in SYSTEM_CONTEXT (including frontend/src/hooks/useInternetIdentity.ts and frontend/src/hooks/useActor.ts).",
+    "Keep the backend as a single Motoko actor; no backend changes are required for this request.",
+    "Use English for any user-facing text."
   ],
   "nonGoals": [
-    "Implementing Email/Password authentication.",
-    "Implementing Google OAuth authentication.",
-    "Changing backend data models or adding new backend APIs solely for this fix."
+    "Implementing non-Internet-Identity authentication methods (email/password, Google OAuth, etc.).",
+    "Adding third-party analytics, logging services, or external monitoring."
   ],
   "imageRequirements": {
     "required": [],
@@ -74,9 +81,7 @@
   "userProfileUpdate": {
     "goalsToAdd": [],
     "goalsToRemove": [],
-    "preferencesToAdd": [
-      "Use English for any user-facing text."
-    ],
+    "preferencesToAdd": [],
     "preferencesToRemove": [],
     "miscToAdd": [],
     "miscToRemove": [],

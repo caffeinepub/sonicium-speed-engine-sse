@@ -1,67 +1,68 @@
 {
   "kind": "implementation_plan",
   "version": "1.0",
-  "title": "Sonicium Speed Engine: Resilient Internet Identity sign-in + runtime II_URL shim",
+  "title": "Improve Internet Identity sign-in error messaging and popup-blocked guidance",
   "requirements": [
     {
       "id": "REQ-1",
-      "summary": "Improve the Auth page to surface Internet Identity login failures (loginStatus=loginError) with clear English guidance and an explicit retry action, while preventing duplicate attempts during logging-in.",
+      "summary": "Translate common Internet Identity login failures (e.g., UserInterrupt) into clear, actionable English messages on the sign-in page while preserving existing button states.",
       "acceptanceCriteria": [
-        "If Internet Identity login fails (loginStatus becomes \"loginError\"), the Auth page shows an error message in English and provides a clear action to try signing in again.",
-        "The existing user-facing copy remains in English and still states: \"Sign in with Internet Identity\", \"This application uses Internet Identity for secure authentication.\", and \"Email/Password and Google OAuth are not available in this version.\"",
-        "The sign-in button is disabled and shows a loading state while loginStatus is \"logging-in\" (no duplicate login attempts)."
+        "When loginStatus is \"loginError\" and loginError.message contains \"UserInterrupt\" (or equivalent cancel/interrupt text), the UI displays a message indicating the login was cancelled/closed and can be retried (no raw \"UserInterrupt\" text shown).",
+        "When loginStatus is \"loginError\" and loginError.message is missing or generic (e.g. \"Login failed\"), the UI displays a helpful fallback that suggests retrying and checking popup blockers.",
+        "All user-facing text added/changed for this fix is in English.",
+        "The existing button behavior remains: it shows \"Signing in...\" while logging-in and \"Try Again\" on loginError."
       ],
       "file_operations": [
         {
+          "path": "frontend/src/lib/iiLoginMessages.ts",
+          "operation": "create",
+          "description": "Add a small utility that maps Internet Identity login errors to user-friendly English copy (e.g., detect \"UserInterrupt\" / cancel / window-closed patterns and provide a clear retry message; provide a popup-blocker-focused fallback for missing/generic errors)."
+        },
+        {
           "path": "frontend/src/pages/Auth/AuthPage.tsx",
           "operation": "modify",
-          "description": "Render the current Internet Identity error state when loginStatus is \"loginError\" (using loginError when available) and add a clear retry UI action that re-invokes login; keep all existing English copy intact; ensure both the primary sign-in button and any retry control are disabled during \"logging-in\" to prevent duplicate attempts. Verify the component's usage instructions before implementing."
+          "description": "Replace the raw loginError.message rendering with the translated, user-friendly message from frontend/src/lib/iiLoginMessages.ts; ensure no \"UserInterrupt\" text is shown verbatim and keep existing button text/disabled behavior unchanged."
         }
       ]
     },
     {
       "id": "REQ-2",
-      "summary": "Add a production-safe runtime shim that ensures process.env.II_URL is populated from a Vite-provided value before authentication code runs, and fail fast with a user-friendly ConfigurationError when II_URL is not configured.",
+      "summary": "Detect likely popup-blocked Internet Identity login attempts client-side and show non-intrusive guidance, including a direct link to the configured II_URL, without changing the existing Internet Identity hook.",
       "acceptanceCriteria": [
-        "On app startup, if `process.env.II_URL` is missing but a Vite env value (e.g., `import.meta.env.VITE_II_URL`) is present, the app sets `process.env.II_URL` to that value before any login attempt.",
-        "If neither `process.env.II_URL` nor the chosen Vite env value is present, the app throws a ConfigurationError that is caught by the existing AppErrorBoundary and renders a clear ProductionErrorScreen explaining that Internet Identity is not configured.",
-        "This change does not modify any files in the immutable paths list (in particular, do not edit `frontend/src/hooks/useInternetIdentity.ts(x)` or `frontend/src/main.tsx`)."
+        "After the user clicks \"Sign in with Internet Identity\", if the browser does not appear to open/focus a login window (e.g., no window blur/visibility change within a short timeout), the UI shows guidance that the popup may be blocked and instructs the user to allow popups for the site and try again.",
+        "The guidance includes a direct link/button to open the configured Internet Identity provider URL (process.env.II_URL) in a new tab so users can verify it loads and adjust browser popup settings.",
+        "The popup-blocked guidance does not interfere with successful logins (it should not show if the login proceeds normally and the user authenticates)."
       ],
       "file_operations": [
         {
-          "path": "frontend/index.html",
-          "operation": "modify",
-          "description": "Add an early (pre-bundle) runtime shim script that initializes window.process.env and populates process.env.II_URL from a Vite-provided HTML-injected environment value (e.g., VITE_II_URL) before /src/main.tsx loads, so the existing Internet Identity hook reads the correct value at module initialization time."
-        },
-        {
-          "path": "frontend/src/lib/iiUrlRuntime.ts",
+          "path": "frontend/src/hooks/usePopupBlockedGuidance.ts",
           "operation": "create",
-          "description": "Create a small runtime validator that runs on app startup to (1) assert process.env.II_URL is present and non-empty after the HTML shim, and (2) throw a ConfigurationError with the dedicated missing-II-URL code when misconfigured; keep the logic frontend-only and ensure it runs before any user-initiated login attempt."
+          "description": "Create a frontend-only hook that starts a short timer on user-initiated login click and listens for window focus/blur and document visibility changes to infer whether an auth popup/window likely opened; expose a boolean flag and a reset method; do not modify frontend/src/hooks/useInternetIdentity.ts (immutable)."
         },
         {
-          "path": "frontend/src/App.tsx",
+          "path": "frontend/src/pages/Auth/AuthPage.tsx",
           "operation": "modify",
-          "description": "Import and execute the Internet Identity URL runtime validation module during initial module evaluation (before rendering) so misconfiguration fails fast and is caught by AppErrorBoundary; do not alter Internet Identity-only authentication behavior. Verify the component's usage instructions before implementing."
+          "description": "Integrate the popup-blocked guidance hook: start detection when the user clicks the sign-in button; if the timeout elapses without blur/visibility change, show an inline guidance block with instructions and a button/link that opens process.env.II_URL in a new tab; automatically clear/suppress the guidance once identity is present or login proceeds successfully."
         }
       ]
     },
     {
       "id": "REQ-3",
-      "summary": "Extend the configuration error code system and ProductionErrorScreen to provide a dedicated, actionable message for missing Internet Identity URL configuration.",
+      "summary": "Show a compact Internet Identity troubleshooting checklist only when sign-in fails.",
       "acceptanceCriteria": [
-        "`ConfigurationError` supports a new code for missing Internet Identity URL configuration (e.g., `MISSING_II_URL`).",
-        "ProductionErrorScreen renders a specific title/description and recommended remediation steps when this new error code is encountered (in English)."
+        "On loginError, the sign-in page displays 2–5 concise troubleshooting steps specific to Internet Identity login interruption (e.g., allow popups, do not close the identity window, do not refresh during auth).",
+        "Troubleshooting text is only shown on loginError (not during normal idle state)."
       ],
       "file_operations": [
         {
-          "path": "frontend/src/lib/errors.ts",
-          "operation": "modify",
-          "description": "Extend ConfigurationError's supported code union to include a dedicated missing Internet Identity URL code (e.g., \"MISSING_II_URL\") for consistent classification and rendering."
+          "path": "frontend/src/components/auth/IITroubleshootingChecklist.tsx",
+          "operation": "create",
+          "description": "Add a small presentational component that renders a compact 2–5 item troubleshooting checklist tailored to Internet Identity (popup blocked, identity window closed, back/reload during auth), with English-only copy."
         },
         {
-          "path": "frontend/src/components/system/ProductionErrorScreen.tsx",
+          "path": "frontend/src/pages/Auth/AuthPage.tsx",
           "operation": "modify",
-          "description": "Add a switch case for the new missing Internet Identity URL error code to render a specific English title/description and actionable remediation guidance (e.g., set VITE_II_URL / deployment env); keep existing behaviors unchanged for other codes. Verify the component's usage instructions before implementing."
+          "description": "Render the IITroubleshootingChecklist component only when loginStatus is \"loginError\" (and not during idle/logging-in states); place it near the existing error Alert so the failure guidance is easy to find."
         }
       ]
     }
